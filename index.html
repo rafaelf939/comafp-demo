@@ -14,7 +14,6 @@
   --success: #d9f7ec;
   --sub: #435d76;
   --line: #d4e1ed;
-  --mint: #83efd2;
   --green: #005944;
   --gap: 16px;
   --pad: 18px;
@@ -67,7 +66,7 @@ button:hover, a:hover, summary:hover { text-decoration: underline }
   outline-offset: 3px;
   box-shadow: 0 0 0 3px #fff;
 }
-.sr {
+.sr, .track .step-info {
   position: absolute;
   inset: 0 auto auto 0;
   width: 1px;
@@ -99,43 +98,96 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 
 /* Estado y siguiente acción */
 .hero {
-  position: relative;
-  border-radius: 18px;
-  color: white;
-  background: #385b82;
-  padding: 13px var(--pad) 5px;
+  padding: 16px var(--pad) 8px;
   margin-bottom: var(--gap);
 }
-.hero .row { font-size: 1rem; color: #e1f1ff }
+.hero .row { font-size: 1rem }
+.hero h2 { font-size: 1.5rem; margin-top: 8px }
 .phase {
-  color: var(--navy);
+  color: var(--blue);
   background: var(--pale-blue);
   font-weight: 700;
   border-radius: 2em;
   padding: 3px 11px;
 }
-.bar { display: flex; gap: 6px; margin: 10px 0 12px }
-.bar i { height: 6px; flex: 1; border-radius: 4px; background: #95b9e2 }
-.bar .complete { background: var(--mint) }
-.bar .current { background: white }
-.hero h2 { font-size: 1.5rem }
-.hero p { color: white; margin-top: 4px; line-height: 1.4 }
-.steps { color: white; margin-top: 4px; text-decoration: underline; text-underline-offset: 4px }
-.steps svg { width: 19px }
-.steps:focus-visible { outline-color: white; box-shadow: none }
-.track { display: none }
+.steps { width: 100%; justify-content: space-between; margin-top: 6px }
+.next-action { padding: 12px 14px; border-radius: 12px; background: var(--pale-blue) }
+.next-action strong { color: var(--blue) }
+.next-action.wait strong, .next-action p { color: inherit }
+.hero .next-action p, .dialog-body .next-action p { margin-top: 3px; line-height: 1.4 }
+
+/* Los mismos cinco estados se leen en horizontal y en el detalle vertical. */
+.track, .timeline {
+  --dot: clamp(34px, 2.25rem, 44px);
+  padding: 0;
+  list-style: none;
+  isolation: isolate;
+}
+.step { position: relative; --connector: #7d94ad }
+.step.complete { --connector: #448973 }
+.marker {
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: #e9eff5;
+  color: var(--sub);
+  font-size: min(1.15rem, 26px);
+  font-weight: 700;
+  line-height: 1;
+}
+.complete .marker { background: var(--success); color: var(--green) }
+.complete .marker svg { stroke-width: 3 }
+.current .marker { background: var(--blue); color: white; box-shadow: 0 0 0 4px #cce5ff }
+.step-status { display: block; color: var(--sub); font-size: 1rem }
+.current .step-status { font-weight: 700; color: var(--blue) }
+.complete .step-status { color: var(--green) }
+.step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--connector);
+}
+.track {
+  display: flex;
+  margin: 16px 0;
+  justify-content: space-between;
+}
+.track .step:not(:last-child) { flex: 1 }
+.track .step:not(:last-child)::after {
+  height: 3px;
+  top: calc(var(--dot) / 2 - 1px);
+  left: calc(var(--dot) / 2);
+  width: 100%;
+}
+.timeline .step {
+  display: grid;
+  grid-template-columns: var(--dot) minmax(0, 1fr);
+  gap: 14px;
+}
+.timeline .step:not(:last-child) { padding-bottom: 18px }
+.timeline .step:not(:last-child)::after {
+  width: 3px;
+  left: calc(var(--dot) / 2 - 1px);
+  top: var(--dot);
+  bottom: 0;
+}
+.timeline .step-info > strong { font-size: 1.1875rem }
+.timeline .next-action { margin-top: 8px }
+.dialog-body .step-info > p { font-size: 1rem; margin-top: 3px }
 
 /* La información de cada cita se mantiene en el mismo orden en los paneles. */
 .grid, .more, .buttons, .details { display: grid; gap: var(--gap); align-content: start }
 .grid { align-items: start }
 .grid > *, .more > *, .details > *, .buttons > * { min-width: 0 }
-.box, dialog {
+.hero, .box, dialog {
   border: 1px solid var(--line);
   border-radius: 18px;
   background: white;
-  padding: var(--pad);
   box-shadow: 0 3px 9px #12345808;
 }
+.box { padding: var(--pad) }
 .box h2, .schedule h3, .schedule p, dt { display: flex; align-items: center; gap: 10px }
 .more .box { background: #f9fbfd; box-shadow: none }
 .more h2, .more h2 svg { color: #344e68 }
@@ -259,10 +311,6 @@ dialog::backdrop { background: #041b38a8 }
 }
 summary { padding: 12px 0 }
 details p { margin: 0 0 12px }
-.step strong { display: block; color: var(--sub); margin-top: 4px }
-.step.complete strong { color: var(--green) }
-.step[aria-current] { padding: 14px; background: var(--pale-blue); border-radius: 12px }
-.step[aria-current] strong { color: var(--blue) }
 
 @media (min-width: 26em) {
   .actions svg, #contact svg:last-child { display: block }
@@ -302,45 +350,21 @@ details p { margin: 0 0 12px }
 }
 @media (min-width: 60em) {
   :root { --gap: 22px; --pad: 26px }
-  .hero { padding: 18px 30px }
-  .hero .row { justify-content: start; gap: 14px; font-size: 1.125rem }
-  .hero h2 { margin-top: 6px }
-  .hero p { max-width: 80% }
-  .bar { display: none }
-  .steps { position: absolute; top: 10px; right: 30px; margin: 0 }
-  .track { display: flex; list-style: none; padding: 0; margin-top: 16px; isolation: isolate }
-  .track li { flex: 1; position: relative; text-align: center; font-size: 1rem; font-weight: 650 }
-  .track li > span:last-child { display: block; color: #d4e1ed; font-weight: 400 }
-  .track .complete > span:last-child { color: var(--mint) }
-  .track [aria-current] > span:last-child { color: white; font-weight: 700 }
-  .track li + li::before {
-    position: absolute;
-    content: "";
-    height: 3px;
-    width: 100%;
-    right: 50%;
-    top: 17px;
-    background: #95b9e2;
-    z-index: -1;
-  }
-  .track li + .complete::before, .track li + [aria-current]::before { background: var(--mint) }
-  .marker {
+  .hero {
     display: grid;
-    place-items: center;
-    border-radius: 50%;
-    margin: 0 auto 8px;
-    width: 37px;
-    height: 37px;
-    border: 2px solid #a2c7ed;
-    background: #124881;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 18px 30px;
   }
-  .complete .marker { color: var(--green); background: var(--success); border-color: var(--success) }
-  .track [aria-current] .marker {
-    background: white;
-    color: var(--navy);
-    border-color: white;
-    box-shadow: 0 0 0 4px #4594fe;
-  }
+  .hero .row { justify-content: start; gap: 14px; font-size: 1.125rem }
+  .hero h2 { margin-top: 4px }
+  .steps { grid-column: 2; grid-row: 1 / 3; margin: 0; align-self: center }
+  .track, .hero .next-action { grid-column: 1 / -1 }
+  .track .step { flex: 1; text-align: center; min-width: 0; font-size: 1rem }
+  .track .marker { margin: 0 auto 8px }
+  .track .step:not(:last-child)::after { left: 50% }
+  .track .step-info { position: static; width: auto; height: auto; clip-path: none; overflow: visible }
+  .hero .next-action { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px }
+  .hero .next-action p { margin: 0 }
   .grid { grid-template-columns: 1.42fr 1fr }
   .appointment .buttons { display: flex; flex-wrap: wrap }
   .appointment .buttons button { width: auto; flex: 1 0 auto; max-width: 100% }
@@ -427,7 +451,7 @@ const visits = [
   {day: 'Martes, 12', date: '12/01/2027', time: '10:30', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres'},
   {day: 'Viernes, 15', date: '15/01/2027', time: '9:00', specialty: 'Oftalmología', doctor: 'Dr. Andrés Molina'}
 ]
-let stage, ready, org, historyCount, pending
+let stage, ready, org, historyCount, pending, hasVisit
 
 $('help').insertAdjacentHTML('afterbegin', icon('help'))
 $('exit').insertAdjacentHTML('afterbegin', icon('exit'))
@@ -440,26 +464,49 @@ const file = (name, label) =>
 const title = (key, text) => `<h2>${icon(key)}${text}</h2>`
 const stageStatus = i => i < stage || ready ? 'complete' : i === stage ? 'current' : 'pending'
 const stageLabels = {complete: 'Finalizada', current: 'En curso', pending: 'Pendiente'}
-const state = i => stageLabels[stageStatus(i)]
-const marker = i => `<span class="marker">${stageStatus(i) === 'complete' ? icon('check') : i + 1}</span>`
+function nextAction() {
+  let label = 'Por ahora, solo espera'
+  let message = stages[stage][1]
+  if (ready) {
+    label = 'Tu dictamen está disponible'
+    message = `Descarga tu dictamen de ${org} para conocer el resultado.`
+  } else if (pending) {
+    label = 'Cita por confirmar'
+    message = 'Espera la confirmación antes de ir a la clínica.'
+  } else if (hasVisit) {
+    label = 'Cita confirmada'
+    message = 'Descarga tu orden de atención y llévala a tu cita.'
+  }
+  return `<div class="next-action${pending ? ' wait' : ''}"><strong>${label}</strong><p>${message}</p></div>`
+}
 
-function progress(instruction) {
-  return `<section class="hero">
+function stageList(detail = false) {
+  const items = stages.map(([name, description], i) => {
+    const status = stageStatus(i)
+    const current = status === 'current'
+    const showAction = current || (ready && i === stages.length - 1)
+    return `<li class="step ${status}" ${current ? 'aria-current="step"' : ''}>
+      <span class="marker" aria-hidden="true">${status === 'complete' ? icon('check') : i + 1}</span>
+      <div class="step-info">
+        <strong>${name}</strong>
+        <span class="step-status">${stageLabels[status]}</span>
+        ${detail ? (showAction ? nextAction() : `<p>${description}</p>`) : ''}
+      </div>
+    </li>`
+  }).join('')
+  return `<ol class="${detail ? 'timeline' : 'track'}" aria-label="Etapas del trámite">${items}</ol>`
+}
+
+function progress() {
+  return `<section class="hero" aria-label="Estado de mi trámite">
     <div class="row">
       <strong>Estado de mi trámite</strong>
-      <span class="phase${ready ? ' ok' : ''}">${ready ? 'Finalizado' : 'Etapa ' + (stage + 1) + ' de 5'}</span>
+      <span class="phase${ready ? ' ok' : ''}">${ready ? '5 de 5 etapas finalizadas' : 'Etapa ' + (stage + 1) + ' de 5'}</span>
     </div>
-    <div class="bar" aria-hidden="true">
-      ${stages.map((_, i) => `<i class="${stageStatus(i)}"></i>`).join('')}
-    </div>
-    <h2>${ready ? 'Tu dictamen está disponible' : stages[stage][0]}</h2>
-    <p>${instruction}</p>
+    <h2>${ready ? 'Trámite finalizado' : stages[stage][0]}</h2>
+    ${stageList()}
+    ${nextAction()}
     ${btn('steps', 'Ver las 5 etapas', 'steps')}
-    <ol class="track">
-      ${stages.map(([name], i) => `<li class="${stageStatus(i)}" ${stageStatus(i) === 'current' ? 'aria-current="step"' : ''}>
-        ${marker(i)}${name}<span>${state(i)}</span>
-      </li>`).join('')}
-    </ol>
   </section>`
 }
 
@@ -490,11 +537,7 @@ function render() {
   org = scene === 7 ? 'COMEC' : 'COMAFP'
   historyCount = scene === 8 ? 2 : scene === 1 || scene === 2 ? 0 : 1
   pending = scene === 4
-  const hasVisit = [0, 4, 8].includes(scene)
-  let instruction = stages[stage][1] + ' Por ahora no necesitas hacer nada.'
-  if (ready) instruction = 'Descarga tu dictamen de ' + org + ' para conocer el resultado.'
-  else if (pending) instruction = 'Espera la confirmación de tu cita antes de ir a la clínica.'
-  else if (hasVisit) instruction = 'Descarga tu orden de atención y llévala a tu cita.'
+  hasVisit = [0, 4, 8].includes(scene)
 
   const status = pending
     ? `<span class="tag wait">${icon('clock')}Por confirmar</span>`
@@ -522,7 +565,7 @@ function render() {
   $('app').innerHTML = `<div class="greeting">
       <h1>¡Hola, Rafael!</h1><p>Expediente N.º 0482-2026</p>
     </div>
-    ${progress(instruction)}
+    ${progress()}
     <div class="grid">${ready ? report : appt}
       <div class="more">${ready ? appt : report}${history}</div>
     </div>`
@@ -559,8 +602,7 @@ function show(key) {
       <a href="tel:+5116186980">${icon('phone')}Llamar al (01) 618-6980</a>
       <a href="mailto:comitemedico@aseaf.com.pe">${icon('mail')}<span>Enviar un correo<br>comitemedico@aseaf.com.pe</span></a>
       <p>Estos enlaces abren las aplicaciones de teléfono y correo de tu dispositivo.</p>`],
-    steps: ['Etapas de mi trámite', () => stages.map(([name, description], i) => `<section class="step ${stageStatus(i)}" ${stageStatus(i) === 'current' ? 'aria-current="step"' : ''}>
-      <h3>${i + 1}. ${name}</h3><strong>${state(i)}</strong><p>${description}</p></section>`).join('')],
+    steps: ['Etapas de mi trámite', () => stageList(true)],
     all: ['Mis citas confirmadas', () => visits.map(v => `<section>${appointment(v, true)}</section>`).join('')],
     past: ['Mis trámites anteriores', () => [2024, 2022].slice(0, historyCount).map(historyEntry).join('')],
     eval: ['Evaluaciones e informes', evaluations],
