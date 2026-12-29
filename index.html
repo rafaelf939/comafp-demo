@@ -94,22 +94,23 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .actions button:hover { background: var(--pale-blue) }
 .actions svg { display: none }
 .greeting { margin-bottom: 14px }
-.greeting p { font-size: 1rem; margin-top: 3px }
 
 /* Estado y siguiente acción */
 .hero {
   padding: 16px var(--pad) 8px;
   margin-bottom: var(--gap);
 }
-.hero .row { font-size: 1rem }
-.hero h2 { font-size: 1.5rem; margin-top: 8px }
-.phase {
-  color: var(--blue);
-  background: var(--pale-blue);
-  font-weight: 700;
-  border-radius: 2em;
-  padding: 3px 11px;
+.hero h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 1.125rem;
+  letter-spacing: normal;
 }
+.case-number { color: var(--sub); font-size: 1rem; font-weight: 400 }
+.case-number strong { display: inline-block; color: var(--navy); font-variant-numeric: tabular-nums }
+.hero h3 { font-size: 1.5rem; margin-top: 12px }
 .steps { width: 100%; justify-content: space-between; margin-top: 6px }
 .next-action { padding: 12px 14px; border-radius: 12px; background: var(--pale-blue) }
 .next-action strong { color: var(--blue) }
@@ -323,12 +324,12 @@ details p { margin: 0 0 12px }
   .actions button { padding-inline: 16px }
   .actions button, #contact { font-size: 1.125rem }
   main { padding: 24px 0 40px }
-  .greeting { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px }
-  .greeting p { font-size: 1.125rem }
+  .greeting { margin-bottom: 18px }
   h1 { font-size: 1.75rem }
   h2 { font-size: 1.5rem }
   .hero { padding: 18px var(--pad) 8px }
-  .hero h2 { font-size: 1.75rem }
+  .case-number { font-size: 1.125rem }
+  .hero h3 { font-size: 1.75rem }
   .details { grid-template-columns: 1fr 1fr; gap: 16px }
   .place { grid-column: 1 / -1 }
   .schedule { padding: 16px }
@@ -355,8 +356,7 @@ details p { margin: 0 0 12px }
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 18px 30px;
   }
-  .hero .row { justify-content: start; gap: 14px; font-size: 1.125rem }
-  .hero h2 { margin-top: 4px }
+  .hero h3 { margin-top: 8px }
   .steps { grid-column: 2; grid-row: 1 / 3; margin: 0; align-self: center }
   .track, .hero .next-action { grid-column: 1 / -1 }
   .track .step { flex: 1; text-align: center; min-width: 0; font-size: 1rem }
@@ -440,6 +440,7 @@ next:'M9 5l7 7-7 7',
 close:'M5 5l14 14M5 19 19 5'}
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 
+const expediente = '0482-2026'
 const stages = [
   ['Solicitud recibida', 'Registramos tu solicitud.'],
   ['Revisión preliminar', 'Revisamos los documentos de tu solicitud.'],
@@ -498,12 +499,11 @@ function stageList(detail = false) {
 }
 
 function progress() {
-  return `<section class="hero" aria-label="Estado de mi trámite">
-    <div class="row">
-      <strong>Estado de mi trámite</strong>
-      <span class="phase${ready ? ' ok' : ''}">${ready ? '5 de 5 etapas finalizadas' : 'Etapa ' + (stage + 1) + ' de 5'}</span>
-    </div>
-    <h2>${ready ? 'Trámite finalizado' : stages[stage][0]}</h2>
+  return `<section class="hero" aria-labelledby="status-heading">
+    <h2 id="status-heading">Estado de mi trámite
+      <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
+    </h2>
+    <h3>${ready ? 'Trámite finalizado' : stages[stage][0]}</h3>
     ${stageList()}
     ${nextAction()}
     ${btn('steps', 'Ver las 5 etapas', 'steps')}
@@ -562,9 +562,7 @@ function render() {
     ${historyCount ? btn('past', 'Ver historial') : ''}
   </section>`
 
-  $('app').innerHTML = `<div class="greeting">
-      <h1>¡Hola, Rafael!</h1><p>Expediente N.º 0482-2026</p>
-    </div>
+  $('app').innerHTML = `<h1 class="greeting">¡Hola, Rafael!</h1>
     ${progress()}
     <div class="grid">${ready ? report : appt}
       <div class="more">${ready ? appt : report}${history}</div>
@@ -587,12 +585,12 @@ function historyEntry(year) {
 
 function evaluations() {
   if (stage < 2) return '<p>Aún no tienes evaluaciones registradas.</p>'
-  return `<p>Expediente N.º 0482-2026 · Proceso 1</p>
+  return `<p>Expediente N.º ${expediente} · Proceso 1</p>
     <section><h3>Medicina general</h3><p>Dr. Luis Ramírez<br>22/12/2026 a las 10:00 a. m.</p>
-      ${file('Informe de medicina general 0482-2026', 'Descargar informe')}
+      ${file('Informe de medicina general ' + expediente, 'Descargar informe')}
     </section>
     ${stage >= 3 ? `<section><h3>Cardiología</h3><p>Dra. Valeria Torres<br>12/01/2027 a las 10:30 a. m.</p>
-      ${file('Informe de cardiología 0482-2026', 'Descargar informe')}</section>` : ''}
+      ${file('Informe de cardiología ' + expediente, 'Descargar informe')}</section>` : ''}
     ${org === 'COMEC' ? file('Dictamen COMAFP 0280-2027', 'Dictamen COMAFP anterior') : ''}`
 }
 
