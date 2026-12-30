@@ -100,7 +100,7 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .actions svg { display: none }
 .greeting { margin-bottom: 14px }
 
-/* Estado de mi trámite */
+/* Estado de mi solicitud */
 .hero {
   container-type: inline-size;
   padding: 16px var(--pad) 4px;
@@ -600,7 +600,7 @@ function stageList(detail = false) {
 function progress() {
   const total = stages.length
   return `<section class="hero" aria-labelledby="status-heading">
-    <h2 id="status-heading">Estado de mi trámite
+    <h2 id="status-heading">Estado de mi solicitud
       <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
     </h2>
     <h3><span class="stage-context">Paso ${ready ? total : stage + 1} de ${total}:</span> ${ready ? 'Trámite finalizado' : stages[stage].name}</h3>
