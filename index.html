@@ -399,11 +399,36 @@ nav button[aria-current]::before {
   nav button svg { width: 1.1rem; height: 1.1rem }
   #count { left: calc(50% + .5rem) }
 }
-.records { max-width: 760px; margin-inline: auto }
+.records { max-width: 760px; margin-inline: auto; display: grid; gap: var(--gap) }
 main:has(.records) h1 { max-width: 760px; margin-inline: auto }
-.records summary { color: var(--blue); font-weight: 700; font-size: 1.0625rem }
-.records .primary { margin-top: 12px }
-.records h3 { margin: 16px 0 4px }
+.records details { padding-block: 0 }
+.records summary { color: var(--blue); font-weight: 700; font-size: 1.0625rem; padding-block: 18px }
+.records summary .step-status { color: var(--green); font-weight: 600; margin-left: 1.1em }
+.process { border-top: 1px solid var(--line); padding-block: var(--pad) }
+.process h2 { font-size: 1.125rem }
+.process p { margin: 14px 0 8px }
+.process .evaluations { margin-top: 14px }
+.evaluations:disabled {
+  color: #48596c;
+  background: #edf1f5;
+  border-color: #bcc8d6;
+  cursor: not-allowed;
+  text-decoration: none;
+  opacity: 1;
+}
+.past-visits { display: grid; gap: var(--gap); margin-top: 16px }
+.past-visit { padding: 16px; min-width: 0 }
+.past-visit .details { grid-template-columns: minmax(0,1fr); margin: 12px 0 }
+.dialog-body .past-visit .schedule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+  padding: 12px;
+}
+.past-visit .schedule > * { display: flex; align-items: center; gap: 6px }
+.past-visit .schedule svg { margin: 0 }
+.past-visit .primary { margin-top: 0 }
 .demo {
   display: flex;
   align-items: center;
@@ -461,7 +486,7 @@ dialog::backdrop { background: #041b38a8 }
 .dialog-body a span { min-width: 0 }
 .dialog-body p:not(:first-child) { margin-top: 8px }
 .dialog-body .schedule { margin: 0 }
-.dialog-body > * + section, details + details {
+.dialog-body > * + section {
   margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
@@ -719,14 +744,14 @@ function render() {
     ${pending ? '<p class="notice">La fecha es provisional. Espera la confirmación de COMAFP.</p>' : ''}
     ${hasVisit ? appointment(i, list) : '<p>No tienes citas programadas para este trámite.</p>'}
   </section>`
-  const report = `<section class="box">
+  const report = `<section class="box decision">
     <div class="row">${title('doc', 'Mi dictamen')}
       ${ready ? `<span class="tag ok">${icon('check')}Disponible</span>` : '<span class="tag">En proceso</span>'}
     </div>
     ${ready
-      ? `<p><strong>Dictamen ${org} N.º 0312-2027</strong></p>${file('Dictamen ' + org + ' 0312-2027', 'Descargar dictamen')}`
-      : '<p>Podrás descargar tu dictamen cuando termine la evaluación y se apruebe el documento.</p>'}
-    ${btn('eval', 'Ver evaluaciones e informes')}
+      ? `<p><strong>Dictamen ${org} N.º 0312-2027</strong></p>${file('Dictamen ' + currentDecision(), 'Descargar dictamen')}`
+      : '<p id="decision-note">Cuando se emita tu dictamen, podrás descargarlo y consultar tus evaluaciones e informes.</p>'}
+    ${ready ? evaluationButton(expediente, 1) : '<button class="secondary evaluations" disabled aria-describedby="decision-note">Ver evaluaciones e informes</button>'}
   </section>`
   if (view === 'citas') {
     $('app').innerHTML = `<h1 class="greeting">Mis próximas citas</h1>${count
@@ -734,9 +759,9 @@ function render() {
       : '<p class="box">No tienes citas programadas para este trámite.</p>'}`
   } else if (view === 'historial') {
     $('app').innerHTML = `<h1 class="greeting">Historial de trámites</h1>
-      <div class="box records">${historyCount
-        ? [2024, 2022].slice(0, historyCount).map(historyEntry).join('')
-        : '<p>No tienes expedientes anteriores.</p>'}</div>`
+      <div class="records">${historyCount
+        ? priorCases.slice(0, historyCount).map(historyEntry).join('')
+        : '<p class="box">No tienes expedientes anteriores.</p>'}</div>`
   } else {
     $('app').innerHTML = `<h1 class="greeting">¡Hola, Rafael!</h1>
       ${progress()}
@@ -768,30 +793,82 @@ window.addEventListener('popstate', ({state}) => {
   if (state?.panel) show(state.panel, false)
 })
 
-function historyEntry(year) {
-  return `<details>
-    <summary>Expediente N.º 0156-${year}</summary>
-    <p>Finalizado · Proceso 1</p>
-    <h3>Cardiología</h3>
-    <p>Dra. Torres<br>12/03/${year} a las 9:00 a. m.</p>
-    ${file('Informe de cardiología ' + year, 'Descargar informe')}
-    ${file('Dictamen COMAFP 0156-' + year, 'Dictamen COMAFP')}
-    ${year === 2022 ? file('Dictamen COMEC 0221-2022', 'Dictamen COMEC') : ''}
+// Cada proceso agrupa únicamente sus propios dictámenes y atenciones realizadas.
+const priorCases = [
+  {id: '0156-2024', processes: [
+    {number: 1, decisions: ['COMAFP 0156-2024'], appointments: [
+      {date: '12/03/2024', time: '9:00', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres', report: 'available'},
+      {date: '05/03/2024', time: '11:00', specialty: 'Medicina general', doctor: 'Dr. Luis Ramírez', report: 'notRequired'}
+    ]}
+  ]},
+  {id: '0156-2022', processes: [
+    {number: 1, decisions: ['COMAFP 0156-2022', 'COMEC 0221-2022'], appointments: [
+      {date: '12/03/2022', time: '9:00', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres', report: 'available'},
+      {date: '08/03/2022', time: '10:30', specialty: 'Oftalmología', doctor: 'Dr. Andrés Molina', report: 'pending'}
+    ]}
+  ]}
+]
+const completedVisits = [
+  {date: '28/12/2026', time: '10:30', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres', report: 'available'},
+  {date: '22/12/2026', time: '10:00', specialty: 'Medicina general', doctor: 'Dr. Luis Ramírez', report: 'available'}
+]
+
+function currentDecision() {
+  return org + ' 0312-2027'
+}
+
+function evaluationButton(id, number) {
+  return btn('eval:' + id + ':' + number, 'Ver evaluaciones e informes', 'secondary evaluations')
+}
+
+function historyEntry(record) {
+  return `<details class="box">
+    <summary>Expediente N.º ${record.id}<span class="step-status">Finalizado</span></summary>
+    ${record.processes.map(process => `<section class="process">
+      <h2>Proceso ${process.number}</h2>
+      ${process.decisions.map(decision => {
+        const [issuer, number] = decision.split(' ')
+        return `<p>Dictamen ${issuer} N.º <strong>${number}</strong></p>
+          ${file('Dictamen ' + decision, 'Descargar dictamen' + (process.decisions.length > 1 ? ' ' + issuer : ''))}`
+      }).join('')}
+      ${process.decisions.length ? evaluationButton(record.id, process.number) : ''}
+    </section>`).join('')}
   </details>`
 }
 
-function evaluations() {
-  if (stage < 2) return '<p>Aún no tienes evaluaciones registradas.</p>'
-  return `<p>Expediente N.º ${expediente} · Proceso 1</p>
-    <section><h3>Medicina general</h3><p>Dr. Luis Ramírez<br>22/12/2026 a las 10:00 a. m.</p>
-      ${file('Informe de medicina general ' + expediente, 'Descargar informe')}
-    </section>
-    ${stage >= 3 ? `<section><h3>Cardiología</h3><p>Dra. Valeria Torres<br>12/01/2027 a las 10:30 a. m.</p>
-      ${file('Informe de cardiología ' + expediente, 'Descargar informe')}</section>` : ''}
-    ${org === 'COMEC' ? file('Dictamen COMAFP 0280-2027', 'Dictamen COMAFP anterior') : ''}`
+function findProcess(id, number) {
+  if (view === 'inicio' && ready && id === expediente && number === 1) {
+    return {number, decisions: [currentDecision()], appointments: completedVisits}
+  }
+  if (view !== 'historial') return
+  const record = priorCases.slice(0, historyCount).find(item => item.id === id)
+  return record?.processes.find(item => item.number === number && item.decisions.length)
+}
+
+function evaluations(id, process) {
+  const cards = process.appointments.map(({date, time, specialty, doctor, report}) => {
+    const name = 'Informe ' + specialty + ' ' + id + ' P' + process.number + ' ' + date.replaceAll('/', '-')
+    return `<section class="box past-visit">
+      <div class="row"><h3>${specialty}</h3><span class="tag ok">${icon('check')}Realizada</span></div>
+      <div class="schedule">
+        <strong>${icon('cal')}${date}</strong>
+        <span>${icon('clock')}${time} a. m.</span>
+      </div>
+      <dl class="details"><div><dt>${icon('med')}Médico</dt><dd>${doctor}</dd></div></dl>
+      ${report === 'available' ? file(name, 'Descargar informe médico')
+        : report === 'pending' ? '<p class="notice">El informe médico aún no está disponible.</p>'
+        : '<p>Esta evaluación no requiere informe médico.</p>'}
+    </section>`
+  }).join('')
+  return `<p><strong>Expediente N.º ${id}</strong> · Proceso ${process.number}</p>
+    <div class="past-visits">${cards || '<p>No hay citas realizadas para este proceso.</p>'}</div>
+    ${id === expediente && org === 'COMEC' ? file('Dictamen COMAFP 0280-2027', 'Dictamen COMAFP anterior') : ''}`
 }
 
 function show(key, push = true) {
+  const [panel, id, number] = key.split(':')
+  const process = panel === 'eval' ? findProcess(id, Number(number)) : null
+  if (panel === 'eval' && !process) return
   const panels = {
     help: ['Contactar a COMAFP', () => `<p>Estos datos de contacto son reales. Úsalos solo si necesitas comunicarte con el comité médico.</p>
       <p><strong>Horario de atención:</strong> lunes a viernes, de 8:30 a. m. a 5:30 p. m.</p>
@@ -804,11 +881,11 @@ function show(key, push = true) {
         <div><dt>${icon('mail')}Correo electrónico</dt><dd>${email}</dd></div>
       </dl>`],
     steps: ['Etapas de mi trámite', () => stageList(true)],
-    eval: ['Evaluaciones e informes', evaluations],
+    eval: ['Evaluaciones e informes', () => evaluations(id, process)],
     exit: ['Salir de la maqueta', () => `<p>Esta demostración usa datos ficticios. Puedes volver al primer ejemplo.</p>
       <button class="primary" onclick="resetDemo()">Reiniciar demostración</button>`]
   }
-  const [heading, body] = panels[key]
+  const [heading, body] = panels[panel]
   hideToast()
   modal.innerHTML = `<div class="dialog-head">
     <h2 id="heading">${heading}</h2>
