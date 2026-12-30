@@ -71,7 +71,7 @@ button:hover, a:hover, summary:hover { text-decoration: underline }
   outline-offset: 3px;
   box-shadow: 0 0 0 3px #fff;
 }
-.sr, .track .step-info {
+.sr, .track .step-status {
   position: absolute;
   inset: 0 auto auto 0;
   width: 1px;
@@ -102,26 +102,42 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 
 /* Estado de mi trámite */
 .hero {
-  padding: 16px var(--pad) 8px;
+  container-type: inline-size;
+  padding: 16px var(--pad) 4px;
   margin-bottom: var(--gap);
 }
 .hero h2 {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 18px;
-  font-size: 1rem;
+  gap: 8px 16px;
+  font-size: 1.1875rem;
   letter-spacing: normal;
 }
-.case-number { color: var(--sub); font-size: 1rem; font-weight: 400 }
+.case-number {
+  background: #deedfb;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 1rem;
+  font-weight: 400;
+}
 .case-number strong { display: inline-block; color: var(--navy); font-variant-numeric: tabular-nums }
 .hero h3 {
   font-size: 1.0625rem;
-  margin-top: 12px;
+  margin-top: 16px;
   text-wrap: balance;
 }
-.stage-context { color: var(--blue); font-weight: 600; display: inline-block }
-.steps { width: 100%; justify-content: space-between }
+.stage-context { color: #154d77; display: inline-block }
+.steps {
+  width: 100%;
+  min-height: 54px;
+  padding-block: 8px;
+  border-top: 1px solid #cdd8e4;
+  color: #154d77;
+  gap: 12px;
+}
+.steps svg:last-child { margin-left: auto }
 
 /* Los mismos cinco estados se leen en horizontal y en el detalle vertical. */
 .track, .timeline {
@@ -130,8 +146,8 @@ header .wrap { padding: 9px 0; gap: 0 6px }
   list-style: none;
   isolation: isolate;
 }
-.step { position: relative; --connector: #7d94ad }
-.step.complete { --connector: #448973 }
+.step { position: relative; --connector: #8996a4 }
+.step.complete { --connector: #40836f }
 .marker {
   display: grid;
   place-items: center;
@@ -146,7 +162,11 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 }
 .complete .marker { background: var(--success); color: var(--green) }
 .complete .marker svg { stroke-width: 3 }
-.current .marker { background: var(--blue); color: white; box-shadow: 0 0 0 4px #cce5ff }
+.current .marker {
+  background: #075a9e;
+  color: white;
+  box-shadow: 0 0 0 3px #eaf5ff, 0 0 0 6px #afcfe9, 0 2px 12px 5px #0756aa24;
+}
 .step-status { display: block; color: var(--sub); font-size: 1rem }
 .current .step-status { font-weight: 700; color: var(--blue) }
 .complete .step-status { color: var(--green) }
@@ -157,16 +177,52 @@ header .wrap { padding: 9px 0; gap: 0 6px }
   background: var(--connector);
 }
 .track {
-  display: flex;
-  margin: 16px 0;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 20px -10px 16px;
+  text-align: center;
+  line-height: 1.3;
 }
-.track .step:not(:last-child) { flex: 1 }
+.track .marker { margin-inline: auto }
+.track .step-name { display: none; margin-top: 12px; color: var(--sub) }
+.track .numbered-name { display: none }
+.track .complete .step-name { color: #174e43 }
+.track .current .step-name { color: #154d77; font-weight: 700 }
 .track .step:not(:last-child)::after {
-  height: 3px;
+  height: 2px;
   top: calc(var(--dot) / 2 - 1px);
-  left: calc(var(--dot) / 2);
-  width: 100%;
+  left: calc(50% + var(--dot) / 2 + 4px);
+  width: calc(100% - var(--dot) - 8px);
+}
+.track .current:not(:last-child)::after {
+  background: linear-gradient(to right, #15557d 50%, var(--connector) 50%);
+  mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 10px);
+}
+/* Las etiquetas se adaptan al espacio real de la tarjeta y al tamaño de lectura. */
+@container (min-width: 18.5rem) {
+  .track .step-name { display: block; font-size: .875rem }
+}
+@container (min-width: 26rem) {
+  .track .step-name { font-size: 1rem }
+  .track .step-status {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: .9375rem;
+    margin-top: 2px;
+  }
+}
+@container (min-width: 34rem) {
+  .track { --dot: 2.75rem; margin: 22px -12px 20px }
+  .track .compact-name { display: none }
+  .track .numbered-name { display: inline }
+  .track .marker { font-size: 1.1875rem }
+  .track .marker svg { width: 1.5rem; height: 1.5rem }
+}
+@container (min-width: 42rem) {
+  .track .step-name { font-size: 1.0625rem }
 }
 .timeline .step {
   display: grid;
@@ -254,6 +310,7 @@ dd span { display: block; color: var(--sub); font-weight: 400 }
   background: white;
 }
 .utility-actions .secondary { position: relative; flex: 1 1 14rem }
+.utility-actions .calendar-fallback[hidden] { display: none }
 .dialog-body .buttons button { margin-top: 0 }
 .dialog-body .buttons { margin-top: 16px }
 .details.contact-info { grid-template-columns: minmax(0, 1fr); margin-bottom: 0 }
@@ -384,9 +441,10 @@ details p { margin: 0 0 12px }
   .greeting { margin-bottom: 18px }
   h1 { font-size: 1.5625rem }
   h2 { font-size: 1.3125rem }
-  .hero { padding: 18px var(--pad) 8px }
-  .hero h2 { font-size: 1.0625rem }
-  .hero h3 { font-size: 1.5rem }
+  .hero { padding: 22px var(--pad) 4px }
+  .hero h2 { font-size: 1.375rem }
+  .hero h3 { font-size: 1.3125rem; margin-top: 20px }
+  .steps { font-size: 1.125rem }
   .details { grid-template-columns: 1fr 1fr; gap: 16px }
   .place { grid-column: 1 / -1 }
   .schedule { padding: 16px }
@@ -408,21 +466,12 @@ details p { margin: 0 0 12px }
 }
 @media (min-width: 60em) {
   :root { --gap: 22px; --pad: 26px }
-  .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 18px 30px;
-  }
-  .hero h3 { margin-top: 8px }
-  .steps { grid-column: 2; grid-row: 1 / 3; margin: 0; align-self: center }
-  .track { grid-column: 1 / -1; margin-bottom: 0 }
-  .track .step { flex: 1; text-align: center; min-width: 0; font-size: 1rem }
-  .track .marker { margin: 0 auto 8px }
-  .track .step:not(:last-child)::after { left: 50% }
-  .track .step-info { position: static; width: auto; height: auto; clip-path: none; overflow: visible }
   .grid { grid-template-columns: 1.42fr 1fr }
   .schedule { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px }
   .schedule p { margin: 0 }
+}
+@media (max-width: 24em) {
+  .hero { padding-inline: 14px }
 }
 @media (max-width: 22em) {
   :root { --pad: 14px }
@@ -481,6 +530,9 @@ const paths={
 exit:'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
 cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 14h1m5 0h1m-7 3h1',
 calendarPlus:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M12 13v5m-2.5-2.5h5',
+review:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+medical:'M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v4H9zM12 10v7m-3.5-3.5h7',
+reviewed:'M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v4H9zM8 14l3 3 5-6',
 share:'M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 11l8-5M8 13l8 5',
 check:'M5 12l5 5L20 7',doc:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h5',
 history:'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
@@ -501,11 +553,11 @@ const address = 'Av. Los Jardines 450, San Isidro, Lima'
 const phone = '+5116186980'
 const email = 'comitemedico@aseaf.com.pe'
 const stages = [
-  'Solicitud recibida',
-  'Revisión preliminar',
-  'Evaluaciones médicas',
-  'Evaluación final',
-  'Emisión del dictamen'
+  {name: 'Solicitud recibida', short: 'Recibida', symbol: 'doc'},
+  {name: 'Revisión preliminar', short: 'Revisión', symbol: 'review'},
+  {name: 'Evaluaciones médicas', short: 'Ev. médica', compact: 'Médica', symbol: 'medical'},
+  {name: 'Evaluación final', short: 'Ev. final', compact: 'Final', symbol: 'reviewed'},
+  {name: 'Emisión del dictamen', short: 'Dictamen', symbol: 'doc'}
 ]
 const visits = [
   {day: 'Martes, 12', date: '12/01/2027', time: '10:30', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres'},
@@ -525,13 +577,19 @@ const stageStatus = i => i < stage || ready ? 'complete' : i === stage ? 'curren
 const stageLabels = {complete: 'Finalizada', current: 'En curso', pending: 'Pendiente'}
 
 function stageList(detail = false) {
-  const items = stages.map((name, i) => {
+  const items = stages.map(({name, short, compact = short, symbol}, i) => {
     const status = stageStatus(i)
     const current = status === 'current'
+    const marker = status === 'complete' ? icon('check') : current && !detail ? icon(symbol) : i + 1
     return `<li class="step ${status}" ${current ? 'aria-current="step"' : ''}>
-      <span class="marker" aria-hidden="true">${status === 'complete' ? icon('check') : i + 1}</span>
+      <span class="marker" aria-hidden="true">${marker}</span>
       <div class="step-info">
-        <strong>${name}</strong>
+        ${detail ? `<strong>${name}</strong>` : `
+          <span class="sr">${name}, </span>
+          <span class="step-name" aria-hidden="true">
+            <span class="compact-name">${compact}</span>
+            <span class="numbered-name">${i + 1}. ${short}</span>
+          </span>`}
         <span class="step-status">${stageLabels[status]}</span>
       </div>
     </li>`
@@ -545,9 +603,9 @@ function progress() {
     <h2 id="status-heading">Estado de mi trámite
       <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
     </h2>
-    <h3><span class="stage-context">Paso ${ready ? total : stage + 1} de ${total}</span> · ${ready ? 'Trámite finalizado' : stages[stage]}</h3>
+    <h3><span class="stage-context">Paso ${ready ? total : stage + 1} de ${total}:</span> ${ready ? 'Trámite finalizado' : stages[stage].name}</h3>
     ${stageList()}
-    ${btn('steps', 'Ver detalle', 'steps')}
+    ${btn('steps', icon('doc') + 'Ver detalle', 'steps')}
   </section>`
 }
 
@@ -570,8 +628,11 @@ function appointment(visitIndex, list = false) {
       ${pending ? btn('help', 'Consultar con COMAFP') : `
         ${file(order, 'Descargar orden de atención')}
         <div class="utility-actions mobile-only" role="group" aria-label="Opciones de la cita de ${specialty}">
-          <button type="button" class="secondary" onclick="addToCalendar(${visitIndex})">
+          <button type="button" class="secondary" onclick="addToCalendar(${visitIndex}, this)">
             ${icon('calendarPlus')}<span>Agregar a mi calendario${context}</span>
+          </button>
+          <button type="button" class="secondary calendar-fallback" hidden onclick="addToCalendar(${visitIndex})">
+            ${icon('download')}<span>Descargar archivo de calendario${context}</span>
           </button>
           <button type="button" class="secondary" onclick="shareVisit(${visitIndex}, this)">
             ${icon('share')}<span>Compartir cita${context}</span>
@@ -758,10 +819,15 @@ async function shareVisit(visitIndex, trigger = document.activeElement) {
   await copyText(text, 'Cita copiada. Pégala en WhatsApp u otra aplicación.', trigger)
 }
 
-function download(blob, filename) {
+function openFile(blob, filename) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = filename
+  if (filename) {
+    link.download = filename
+  } else {
+    link.target = '_blank'
+    link.rel = 'noopener'
+  }
   link.hidden = true
   const container = modal.open ? modal : document.body
   container.append(link)
@@ -791,7 +857,7 @@ function foldCalendarLine(line) {
   return result
 }
 
-function addToCalendar(visitIndex) {
+function addToCalendar(visitIndex, trigger) {
   const visit = visits[visitIndex]
   if (!visit || pending || !hasVisit) return
   const {date, time, specialty, doctor} = visit
@@ -822,7 +888,19 @@ function addToCalendar(visitIndex) {
     'END:VEVENT', 'END:VCALENDAR'
   ]
   const data = lines.map(foldCalendarLine).join('\r\n') + '\r\n'
-  download(new Blob([data], {type: 'text/calendar;charset=utf-8'}), 'Cita-COMAFP-' + stamp(start) + '.ics')
+  const filename = 'Cita-COMAFP-' + stamp(start) + '.ics'
+  const calendar = new File([data], filename, {type: 'text/calendar;charset=utf-8'})
+  // iPadOS también puede identificarse como un Mac con pantalla táctil.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  if (ios && trigger) {
+    // Safari decide si muestra la cita. Dejar la descarga disponible al volver.
+    trigger.closest('.utility-actions').querySelector('.calendar-fallback').hidden = false
+    openFile(calendar)
+    toast('Toca «Agregar» para guardar la cita. Si no se abre, descarga el archivo de calendario.')
+    return
+  }
+  openFile(calendar, filename)
   toast('Archivo descargado. Ábrelo y guarda la cita.')
 }
 
@@ -832,7 +910,7 @@ let stream='BT /F1 18 Tf 48 760 Td (COMAFP Digital - DEMO) Tj 0 -45 Td /F1 13 Tf
 let data='%PDF-1.4\n',xref='xref\n0 6\n0000000000 65535 f \n'
 ;['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'].forEach((v,i)=>{xref+=String(data.length).padStart(10,'0')+' 00000 n \n';data+=(i+1)+' 0 obj\n'+v+'\nendobj\n'})
 data+=xref+'trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n'+data.length+'\n%%EOF'
-download(new Blob([data], {type:'application/pdf'}), 'Demo-' + clean + '.pdf')
+openFile(new Blob([data], {type:'application/pdf'}), 'Demo-' + clean + '.pdf')
 toast('PDF descargado. Revisa tu carpeta de Descargas.')
 }
 render()
