@@ -96,7 +96,7 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .actions svg { display: none }
 .greeting { margin-bottom: 14px }
 
-/* Estado y siguiente acción */
+/* Estado de mi trámite */
 .hero {
   padding: 16px var(--pad) 8px;
   margin-bottom: var(--gap);
@@ -113,11 +113,7 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .case-number strong { display: inline-block; color: var(--navy); font-variant-numeric: tabular-nums }
 .hero h3 { font-size: 1.5rem; margin-top: 12px }
 .stage-context { color: var(--navy); font-size: 1rem; margin-top: 5px }
-.steps { width: 100%; justify-content: space-between; margin-top: 6px }
-.next-action { padding: 12px 14px; border-radius: 12px; background: var(--pale-blue) }
-.next-action strong { color: var(--blue) }
-.next-action.wait strong, .next-action p { color: inherit }
-.hero .next-action p, .dialog-body .next-action p { margin-top: 3px; line-height: 1.4 }
+.steps { width: 100%; justify-content: space-between }
 
 /* Los mismos cinco estados se leen en horizontal y en el detalle vertical. */
 .track, .timeline {
@@ -177,8 +173,6 @@ header .wrap { padding: 9px 0; gap: 0 6px }
   bottom: 0;
 }
 .timeline .step-info > strong { font-size: 1.1875rem }
-.timeline .next-action { margin-top: 8px }
-.dialog-body .step-info > p { font-size: 1rem; margin-top: 3px }
 
 /* La información de cada cita se mantiene en el mismo orden en los paneles. */
 .grid, .more, .buttons, .details { display: grid; gap: var(--gap); align-content: start }
@@ -413,13 +407,11 @@ details p { margin: 0 0 12px }
   }
   .hero h3 { margin-top: 8px }
   .steps { grid-column: 2; grid-row: 1 / 3; margin: 0; align-self: center }
-  .track, .hero .next-action { grid-column: 1 / -1 }
+  .track { grid-column: 1 / -1; margin-bottom: 0 }
   .track .step { flex: 1; text-align: center; min-width: 0; font-size: 1rem }
   .track .marker { margin: 0 auto 8px }
   .track .step:not(:last-child)::after { left: 50% }
   .track .step-info { position: static; width: auto; height: auto; clip-path: none; overflow: visible }
-  .hero .next-action { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px }
-  .hero .next-action p { margin: 0 }
   .grid { grid-template-columns: 1.42fr 1fr }
   .stage-context { display: none }
   .schedule { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px }
@@ -502,11 +494,11 @@ const address = 'Av. Los Jardines 450, San Isidro, Lima'
 const phone = '+5116186980'
 const email = 'comitemedico@aseaf.com.pe'
 const stages = [
-  ['Solicitud recibida', 'Registramos tu solicitud.'],
-  ['Revisión preliminar', 'Revisamos los documentos de tu solicitud.'],
-  ['Evaluaciones médicas', 'El equipo médico evalúa tu caso.'],
-  ['Evaluación final', 'El equipo médico revisa los resultados de tus evaluaciones.'],
-  ['Emisión del dictamen', 'Preparamos y aprobamos el documento con el resultado de tu evaluación.']
+  'Solicitud recibida',
+  'Revisión preliminar',
+  'Evaluaciones médicas',
+  'Evaluación final',
+  'Emisión del dictamen'
 ]
 const visits = [
   {day: 'Martes, 12', date: '12/01/2027', time: '10:30', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres'},
@@ -524,33 +516,16 @@ const file = (name, label) =>
 const title = (key, text) => `<h2>${icon(key)}${text}</h2>`
 const stageStatus = i => i < stage || ready ? 'complete' : i === stage ? 'current' : 'pending'
 const stageLabels = {complete: 'Finalizada', current: 'En curso', pending: 'Pendiente'}
-function nextAction() {
-  let label = 'Por ahora, solo espera'
-  let message = stages[stage][1]
-  if (ready) {
-    label = 'Tu dictamen está disponible'
-    message = `Descarga tu dictamen de ${org} para conocer el resultado.`
-  } else if (pending) {
-    label = 'Cita por confirmar'
-    message = 'Espera la confirmación antes de ir a la clínica.'
-  } else if (hasVisit) {
-    label = 'Cita confirmada'
-    message = 'Descarga tu orden de atención y llévala a tu cita.'
-  }
-  return `<div class="next-action${pending ? ' wait' : ''}"><strong>${label}</strong><p>${message}</p></div>`
-}
 
 function stageList(detail = false) {
-  const items = stages.map(([name, description], i) => {
+  const items = stages.map((name, i) => {
     const status = stageStatus(i)
     const current = status === 'current'
-    const showAction = current || (ready && i === stages.length - 1)
     return `<li class="step ${status}" ${current ? 'aria-current="step"' : ''}>
       <span class="marker" aria-hidden="true">${status === 'complete' ? icon('check') : i + 1}</span>
       <div class="step-info">
         <strong>${name}</strong>
         <span class="step-status">${stageLabels[status]}</span>
-        ${detail ? (showAction ? nextAction() : `<p>${description}</p>`) : ''}
       </div>
     </li>`
   }).join('')
@@ -559,17 +534,14 @@ function stageList(detail = false) {
 
 function progress() {
   const total = stages.length
-  const context = ready ? `Paso ${total} de ${total} · Trámite finalizado`
-    : `Paso ${stage + 1} de ${total} · ${stage + 1 < total ? 'Siguiente: ' + stages[stage + 1][0] : 'Última etapa'}`
   return `<section class="hero" aria-labelledby="status-heading">
     <h2 id="status-heading">Estado de mi trámite
       <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
     </h2>
-    <h3>${ready ? 'Trámite finalizado' : stages[stage][0]}</h3>
-    <p class="stage-context">${context}</p>
+    <h3>${ready ? 'Trámite finalizado' : stages[stage]}</h3>
+    <p class="stage-context">Paso ${ready ? total : stage + 1} de ${total}</p>
     ${stageList()}
-    ${nextAction()}
-    ${btn('steps', 'Ver las 5 etapas', 'steps')}
+    ${btn('steps', 'Ver detalle', 'steps')}
   </section>`
 }
 
