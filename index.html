@@ -111,8 +111,12 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 }
 .case-number { color: var(--sub); font-size: 1rem; font-weight: 400 }
 .case-number strong { display: inline-block; color: var(--navy); font-variant-numeric: tabular-nums }
-.hero h3 { font-size: 1.5rem; margin-top: 12px }
-.stage-context { color: var(--navy); font-size: 1rem; margin-top: 5px }
+.hero h3 {
+  font-size: clamp(1rem, 4.7vw, 1.5rem);
+  margin-top: 12px;
+  text-wrap: balance;
+}
+.stage-context { color: var(--blue); font-weight: 600; display: inline-block }
 .steps { width: 100%; justify-content: space-between }
 
 /* Los mismos cinco estados se leen en horizontal y en el detalle vertical. */
@@ -413,7 +417,6 @@ details p { margin: 0 0 12px }
   .track .step:not(:last-child)::after { left: 50% }
   .track .step-info { position: static; width: auto; height: auto; clip-path: none; overflow: visible }
   .grid { grid-template-columns: 1.42fr 1fr }
-  .stage-context { display: none }
   .schedule { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px }
   .schedule p { margin: 0 }
 }
@@ -538,8 +541,7 @@ function progress() {
     <h2 id="status-heading">Estado de mi trámite
       <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
     </h2>
-    <h3>${ready ? 'Trámite finalizado' : stages[stage]}</h3>
-    <p class="stage-context">Paso ${ready ? total : stage + 1} de ${total}</p>
+    <h3><span class="stage-context">Paso ${ready ? total : stage + 1} de ${total}</span> · ${ready ? 'Trámite finalizado' : stages[stage]}</h3>
     ${stageList()}
     ${btn('steps', 'Ver detalle', 'steps')}
   </section>`
