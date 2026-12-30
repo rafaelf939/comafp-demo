@@ -631,7 +631,7 @@ function appointment(visitIndex, list = false) {
           <button type="button" class="secondary" onclick="addToCalendar(${visitIndex}, this)">
             ${icon('calendarPlus')}<span>Agregar a mi calendario${context}</span>
           </button>
-          <button type="button" class="secondary calendar-fallback" hidden onclick="addToCalendar(${visitIndex})">
+          <button type="button" class="secondary calendar-fallback" hidden onclick="addToCalendar(${visitIndex}, this, true)">
             ${icon('download')}<span>Descargar archivo de calendario${context}</span>
           </button>
           <button type="button" class="secondary" onclick="shareVisit(${visitIndex}, this)">
@@ -824,7 +824,7 @@ function openLink(url, filename) {
   link.href = url
   if (filename) {
     link.download = filename
-  } else {
+  } else if (!url.startsWith('intent:')) {
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
   }
@@ -862,7 +862,45 @@ function foldCalendarLine(line) {
   return result
 }
 
-function addToCalendar(visitIndex, trigger) {
+function openAndroidCalendar(start, trigger) {
+  // La hora local de las citas de Lima es UTC−05:00. Android recibe milisegundos UTC.
+  const begin = start + 5 * 3600000
+  // Usar el proveedor estándar de Android sin seleccionar una aplicación concreta.
+  // Omitir datos personales y médicos del enlace.
+  const intent = [
+    'intent://com.android.calendar/events#Intent',
+    'scheme=content',
+    'action=android.intent.action.INSERT',
+    'type=vnd.android.cursor.dir/event',
+    'S.title=' + encodeURIComponent('Cita de prueba'),
+    'S.eventLocation=' + encodeURIComponent(address),
+    'l.beginTime=' + begin,
+    'l.endTime=' + (begin + 3600000),
+    'S.eventTimezone=America%2FLima',
+    'end'
+  ].join(';')
+
+  // El navegador no confirma si abrió el editor. Ofrecer el archivo solo si
+  // la página sigue visible, sin interrumpir el regreso desde el calendario.
+  const fallback = trigger.closest('.utility-actions').querySelector('.calendar-fallback')
+  const panel = trigger.closest('dialog')
+  const cancel = () => {
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', cancel)
+    panel?.removeEventListener('close', cancel)
+  }
+  const timer = setTimeout(() => {
+    cancel()
+    if (document.hidden || !trigger.isConnected || modal.open !== Boolean(panel)) return
+    fallback.hidden = false
+    toast('Si no se abre tu calendario, toca «Descargar archivo de calendario».')
+  }, 1500)
+  document.addEventListener('visibilitychange', cancel)
+  panel?.addEventListener('close', cancel)
+  openLink(intent)
+}
+
+function addToCalendar(visitIndex, trigger, download = false) {
   const visit = visits[visitIndex]
   if (!visit || pending || !hasVisit) return
   const {date, time, specialty, doctor} = visit
@@ -871,21 +909,9 @@ function addToCalendar(visitIndex, trigger) {
   // Operar sobre la hora de pared de Lima sin aplicar el huso del dispositivo.
   const start = Date.UTC(year, month - 1, day, hour, minute)
   const stamp = ms => new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '')
-  if (navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)) {
-    // Las citas de la maqueta están en Lima (UTC−05:00). Google recibe las horas en UTC.
-    const utcStart = start + 5 * 3600000
-    const url = new URL('https://calendar.google.com/calendar/r/eventedit')
-    // El enlace puede quedar en el historial. Omitir expediente y datos médicos.
-    url.search = new URLSearchParams({
-      action: 'TEMPLATE',
-      text: 'Cita de prueba',
-      dates: stamp(utcStart) + 'Z/' + stamp(utcStart + 3600000) + 'Z',
-      stz: 'America/Lima',
-      etz: 'America/Lima',
-      location: address
-    })
-    openLink(url.href)
-    toast('En Google Calendar, revisa la cita y toca «Guardar».')
+  const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)
+  if (android && !download) {
+    openAndroidCalendar(start, trigger)
     return
   }
   const summary = 'Cita de ' + specialty + ' · COMAFP (demo)'
@@ -915,7 +941,7 @@ function addToCalendar(visitIndex, trigger) {
   // iPadOS también puede identificarse como un Mac con pantalla táctil.
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  if (ios && trigger) {
+  if (ios && !download) {
     // Safari decide si muestra la cita. Dejar la descarga disponible al volver.
     trigger.closest('.utility-actions').querySelector('.calendar-fallback').hidden = false
     openFile(calendar)
