@@ -600,7 +600,7 @@ details p { margin: 0 0 12px }
           <option>Dictamen COMAFP</option>
           <option>Dictamen COMEC</option>
           <option>Con historial</option>
-          <option>Segunda evaluación en curso</option>
+          <option selected>Segunda evaluación en curso</option>
         </select>
       </label>
           <button onclick="show('exit')" id="exit" aria-haspopup="dialog">Salir</button>
@@ -963,7 +963,7 @@ function show(key, push = true) {
         <div><dt>${icon('mail')}Correo electrónico</dt><dd>${email}</dd></div>
       </dl>`],
     steps: ['Etapas de mi trámite', () => stageList(true)],
-    exit: ['Salir de la maqueta', () => `<p>Esta demostración usa datos ficticios. Puedes volver al primer ejemplo.</p>
+    exit: ['Salir de la maqueta', () => `<p>Esta demostración usa datos ficticios. Puedes volver al caso inicial.</p>
       <button class="primary" onclick="resetDemo()">Reiniciar demostración</button>`]
   }
   const [heading, body] = panels[key]
@@ -982,7 +982,7 @@ function resetDemo() {
   modal.close()
   view = 'inicio'
   history.replaceState({view}, '')
-  $('scene').selectedIndex = 0
+  $('scene').querySelector('option[selected]').selected = true
   render()
 }
 
