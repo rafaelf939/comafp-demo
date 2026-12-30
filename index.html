@@ -27,7 +27,7 @@ body {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
 }
 /* El pie ocupa su propia fila, incluso con texto ampliado. */
 #page { overflow: auto; scroll-padding: 12px }
@@ -83,8 +83,8 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .brand img { position: absolute; width: 153%; height: auto; top: -30%; left: -30% }
 .actions { gap: 10px; margin-left: auto }
 .actions button {
-  color: #031730;
-  background: rgb(255 255 255 / 30%);
+  color: #072344;
+  background: rgb(255 255 255 / 92%);
   border-radius: 10px;
   padding: 0 10px;
   font-size: 1.0625rem;
@@ -92,6 +92,7 @@ header .wrap { padding: 9px 0; gap: 0 6px }
   gap: 5px;
 }
 .actions button:hover { background: var(--pale-blue) }
+.actions button:focus-visible { outline: 4px solid #072344 }
 .actions svg { display: none }
 .greeting { margin-bottom: 14px }
 
@@ -111,6 +112,7 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .case-number { color: var(--sub); font-size: 1rem; font-weight: 400 }
 .case-number strong { display: inline-block; color: var(--navy); font-variant-numeric: tabular-nums }
 .hero h3 { font-size: 1.5rem; margin-top: 12px }
+.stage-context { color: var(--navy); font-size: 1rem; margin-top: 5px }
 .steps { width: 100%; justify-content: space-between; margin-top: 6px }
 .next-action { padding: 12px 14px; border-radius: 12px; background: var(--pale-blue) }
 .next-action strong { color: var(--blue) }
@@ -238,9 +240,59 @@ dd span { display: block; color: var(--sub); font-weight: 400 }
 .secondary { justify-content: space-between; border-color: #6685a6 }
 .secondary:hover, .dialog-body a:hover { background: #f2f8ff }
 .box > button, .dialog-body button, .dialog-body a { margin-top: 14px }
+.utility-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.utility-actions .secondary, .copy-contact {
+  justify-content: center;
+  gap: 10px;
+  color: var(--blue);
+  background: white;
+}
+.utility-actions .secondary { position: relative; flex: 1 1 14rem }
+.dialog-body .buttons button { margin-top: 0 }
+.dialog-body .buttons { margin-top: 16px }
+@media (hover: hover) and (pointer: fine) {
+  .mobile-only { display: none }
+}
+.manual-copy { margin-top: 12px; display: block; color: var(--ink) }
+.manual-copy textarea {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--sub);
+  border-radius: 8px;
+}
+
+/* El aviso ocupa su propio espacio sobre el pie o al final del diálogo. */
+#toast {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: min(94%, 32rem);
+  margin: 0 auto 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 4px 14px #102e5033;
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 600;
+  text-align: center;
+}
+#toast.visible { position: relative; opacity: 1; flex: none }
+dialog #toast.visible { margin-bottom: max(10px, env(safe-area-inset-bottom)) }
 
 /* Contacto y selector de demostración */
 footer {
+  grid-row: 3;
   background: var(--pale-blue);
   border-top: 1px solid #b3cce6;
   padding-bottom: env(safe-area-inset-bottom);
@@ -366,9 +418,7 @@ details p { margin: 0 0 12px }
   .hero .next-action { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px }
   .hero .next-action p { margin: 0 }
   .grid { grid-template-columns: 1.42fr 1fr }
-  .appointment .buttons { display: flex; flex-wrap: wrap }
-  .appointment .buttons button { width: auto; flex: 1 0 auto; max-width: 100% }
-  .appointment .buttons .secondary { justify-content: center }
+  .stage-context { display: none }
   .schedule { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px }
   .schedule p { margin: 0 }
 }
@@ -382,6 +432,8 @@ details p { margin: 0 0 12px }
   .dialog-head h2 { font-size: 1.25rem }
   .demo { padding: 0 8px }
   .primary, .secondary { padding-inline: 9px }
+  #toast { padding: 8px; margin-bottom: 6px }
+  dialog { max-height: 97dvh }
 }
 .demo-banner { background: #eaf4ff; color: var(--ink); padding: 4px 12px; text-align: center; font-weight: 600; font-size: 1rem }
 </style>
@@ -402,6 +454,7 @@ details p { margin: 0 0 12px }
     </header>
     <main class="wrap" id="app"></main>
   </div>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <footer>
     <div class="row wrap">
       <button id="contact" onclick="show('help')" aria-haspopup="dialog">Contactar a COMAFP</button>
@@ -427,6 +480,9 @@ const paths={
 help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.1',
 exit:'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
 cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 14h1m5 0h1m-7 3h1',
+calendarPlus:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M12 13v5m-2.5-2.5h5',
+share:'M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 11l8-5M8 13l8 5',
+copy:'M10 8h9q2 0 2 2v10q0 2-2 2h-9q-2 0-2-2V10q0-2 2-2M15 5V4q0-2-2-2H5q-2 0-2 2v10q0 2 2 2',
 check:'M5 12l5 5L20 7',doc:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h5',
 history:'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
 pin:'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -441,6 +497,10 @@ close:'M5 5l14 14M5 19 19 5'}
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 
 const expediente = '0482-2026'
+const clinic = 'Clínica Los Jardines'
+const address = 'Av. Los Jardines 450, San Isidro, Lima'
+const phone = '+5116186980'
+const email = 'comitemedico@aseaf.com.pe'
 const stages = [
   ['Solicitud recibida', 'Registramos tu solicitud.'],
   ['Revisión preliminar', 'Revisamos los documentos de tu solicitud.'],
@@ -499,20 +559,25 @@ function stageList(detail = false) {
 }
 
 function progress() {
+  const total = stages.length
+  const context = ready ? `Paso ${total} de ${total} · Trámite finalizado`
+    : `Paso ${stage + 1} de ${total} · ${stage + 1 < total ? 'Siguiente: ' + stages[stage + 1][0] : 'Última etapa'}`
   return `<section class="hero" aria-labelledby="status-heading">
     <h2 id="status-heading">Estado de mi trámite
       <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
     </h2>
     <h3>${ready ? 'Trámite finalizado' : stages[stage][0]}</h3>
+    <p class="stage-context">${context}</p>
     ${stageList()}
     ${nextAction()}
     ${btn('steps', 'Ver las 5 etapas', 'steps')}
   </section>`
 }
 
-function appointment(visit, list = false) {
-  const {day, date, time, specialty, doctor} = visit
+function appointment(visitIndex, list = false) {
+  const {day, date, time, specialty, doctor} = visits[visitIndex]
   const order = 'Orden de atención - ' + specialty + ' ' + date + ' - ' + time
+  const context = `<span class="sr">, ${specialty} del ${date}</span>`
   return `<div class="schedule">
       <h3>${icon('cal')}<span>${day} de enero de 2027</span></h3>
       <p>${icon('clock')}<span><strong>${time} a. m.</strong> · Presencial</span></p>
@@ -521,16 +586,26 @@ function appointment(visit, list = false) {
       <div><dt>${icon('med')}Especialidad</dt><dd>${specialty}</dd></div>
       <div><dt>${icon('person')}Médico</dt><dd>${doctor}</dd></div>
       <div class="place"><dt>${icon('pin')}Lugar de atención</dt>
-        <dd>Clínica Los Jardines<span>Av. Los Jardines 450, San Isidro, Lima</span></dd>
+        <dd>${clinic}<span>${address}</span></dd>
       </div>
     </dl>
     <div class="buttons">
-      ${pending ? btn('help', 'Consultar con COMAFP') : file(order, 'Descargar orden de atención')}
-      ${list || pending ? '' : btn('all', 'Ver mis 2 citas')}
+      ${pending ? btn('help', 'Consultar con COMAFP') : `
+        ${file(order, 'Descargar orden de atención')}
+        <div class="utility-actions" role="group" aria-label="Opciones de la cita de ${specialty}">
+          <button type="button" class="secondary mobile-only" onclick="addToCalendar(${visitIndex})">
+            ${icon('calendarPlus')}<span>Agregar a mi calendario${context}</span>
+          </button>
+          <button type="button" class="secondary" onclick="shareVisit(${visitIndex}, this)">
+            ${icon('share')}<span>Compartir cita${context}</span>
+          </button>
+        </div>
+        ${list ? '' : btn('all', 'Ver mis 2 citas')}`}
     </div>`
 }
 
 function render() {
+  hideToast()
   const scene = $('scene').selectedIndex
   stage = [2, 0, 1, 2, 2, 3, 4, 4, 2][scene]
   ready = scene === 6 || scene === 7
@@ -545,7 +620,7 @@ function render() {
   const appt = `<section class="box appointment">
     <div class="row"><h2>${hasVisit ? 'Mi próxima cita' : 'Mis citas'}</h2>${hasVisit ? status : ''}</div>
     ${pending ? '<p class="notice">La fecha es provisional. Espera la confirmación de COMAFP.</p>' : ''}
-    ${hasVisit ? appointment(visits[0]) : '<p>No tienes citas programadas para este trámite.</p>'}
+    ${hasVisit ? appointment(0) : '<p>No tienes citas programadas para este trámite.</p>'}
   </section>`
   const report = `<section class="box">
     <div class="row">${title('doc', 'Mi dictamen')}
@@ -597,22 +672,27 @@ function evaluations() {
 function show(key) {
   const panels = {
     help: ['Contactar a COMAFP', () => `<p>Estos datos de contacto son reales. Úsalos solo si necesitas comunicarte con el comité médico.</p>
-      <a href="tel:+5116186980">${icon('phone')}Llamar al (01) 618-6980</a>
-      <a href="mailto:comitemedico@aseaf.com.pe">${icon('mail')}<span>Enviar un correo<br>comitemedico@aseaf.com.pe</span></a>
+      <p><strong>Horario de atención:</strong> lunes a viernes, de 8:30 a. m. a 5:30 p. m.</p>
+      <a href="tel:${phone}">${icon('phone')}Llamar al (01) 618-6980</a>
+      <button class="secondary copy-contact" onclick="copyText(phone, 'Teléfono copiado.', this)">${icon('copy')}Copiar teléfono</button>
+      <a href="mailto:${email}">${icon('mail')}<span>Enviar un correo<br>${email}</span></a>
+      <button class="secondary copy-contact" onclick="copyText(email, 'Correo copiado.', this)">${icon('copy')}Copiar correo</button>
       <p>Estos enlaces abren las aplicaciones de teléfono y correo de tu dispositivo.</p>`],
     steps: ['Etapas de mi trámite', () => stageList(true)],
-    all: ['Mis citas confirmadas', () => visits.map(v => `<section>${appointment(v, true)}</section>`).join('')],
+    all: ['Mis citas confirmadas', () => visits.map((_, i) => `<section>${appointment(i, true)}</section>`).join('')],
     past: ['Mis trámites anteriores', () => [2024, 2022].slice(0, historyCount).map(historyEntry).join('')],
     eval: ['Evaluaciones e informes', evaluations],
     exit: ['Salir de la maqueta', () => `<p>Esta demostración usa datos ficticios. Puedes volver al primer ejemplo.</p>
       <button class="primary" onclick="resetDemo()">Reiniciar demostración</button>`]
   }
   const [heading, body] = panels[key]
+  hideToast()
   modal.innerHTML = `<div class="dialog-head">
     <h2 id="heading">${heading}</h2>
     <button autofocus onclick="modal.close()">${icon('close')}Cerrar</button>
   </div>
   <div class="dialog-body" tabindex="0" role="region" aria-labelledby="heading">${body()}</div>`
+  modal.append(statusToast)
   modal.showModal()
 }
 
@@ -622,13 +702,158 @@ function resetDemo() {
   render()
 }
 
+// El diálogo nativo deja inactivo el resto del documento, incluida la región de avisos.
+const statusToast = $('toast')
+let toastTimer
+function hideToast() {
+  clearTimeout(toastTimer)
+  statusToast.classList.remove('visible')
+  statusToast.textContent = ''
+}
+
+modal.addEventListener('close', () => {
+  if (modal.open) return
+  hideToast()
+  document.querySelector('footer').before(statusToast)
+})
+
+function toast(message) {
+  clearTimeout(toastTimer)
+  statusToast.replaceChildren(document.createTextNode(message))
+  statusToast.classList.add('visible')
+  toastTimer = setTimeout(hideToast, 4000)
+  const active = document.activeElement
+  if (active.matches('button, textarea')) active.scrollIntoView({block: 'nearest'})
+}
+
+async function copyText(text, confirmation, trigger) {
+  const panel = modal.open ? modal : $('app')
+  panel.querySelector('.manual-copy')?.remove()
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    if (!trigger.isConnected || modal.open !== (panel === modal)) return
+    const label = document.createElement('label')
+    label.className = 'manual-copy'
+    label.textContent = 'Selecciona el texto y elige «Copiar».'
+    const field = document.createElement('textarea')
+    field.readOnly = true
+    field.rows = text.includes('\n') ? 5 : 2
+    field.value = text
+    label.append(field)
+    const anchor = trigger.closest('.utility-actions') || trigger
+    anchor.after(label)
+    field.focus({preventScroll: true})
+    field.select()
+    let copied = false
+    try { copied = document.execCommand('copy') } catch { /* Queda disponible la copia manual. */ }
+    if (!copied) {
+      toast('Copia el texto seleccionado.')
+      return
+    }
+    label.remove()
+    trigger.focus({preventScroll: true})
+  }
+  toast(confirmation)
+}
+
+async function shareVisit(visitIndex, trigger = document.activeElement) {
+  const visit = visits[visitIndex]
+  if (!visit || pending || !hasVisit) return
+  const text = [
+    'COMAFP Digital · Cita de prueba',
+    visit.specialty + ' · ' + visit.doctor,
+    visit.date + ' a las ' + visit.time + ' a. m. (hora de Lima)',
+    clinic + ', ' + address
+  ].join('\n')
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({title: 'Cita de prueba · COMAFP', text})
+      toast('Cita compartida.')
+      return
+    } catch (error) {
+      if (error.name === 'AbortError') return
+    }
+  }
+  await copyText(text, 'Cita copiada. Pégala en un mensaje.', trigger)
+}
+
+function download(blob, filename) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = filename
+  link.hidden = true
+  const container = modal.open ? modal : document.body
+  container.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+
+function calendarText(value) {
+  return value.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, '\\$&')
+}
+
+// iCalendar limita cada línea a 75 bytes, incluido el espacio de continuación.
+function foldCalendarLine(line) {
+  const encoder = new TextEncoder()
+  let bytes = 0
+  let result = ''
+  for (const char of line) {
+    const size = encoder.encode(char).length
+    if (bytes + size > 75) {
+      result += '\r\n '
+      bytes = 1
+    }
+    result += char
+    bytes += size
+  }
+  return result
+}
+
+function addToCalendar(visitIndex) {
+  const visit = visits[visitIndex]
+  if (!visit || pending || !hasVisit) return
+  const {date, time, specialty, doctor} = visit
+  const [day, month, year] = date.split('/').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  // Operar sobre la hora de pared de Lima sin aplicar el huso del dispositivo.
+  const start = Date.UTC(year, month - 1, day, hour, minute)
+  const stamp = ms => new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '')
+  const summary = 'Cita de ' + specialty + ' · COMAFP (demo)'
+  const description = ['Especialidad: ' + specialty, 'Médico: ' + doctor, 'Expediente N.º ' + expediente].join('\n')
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//COMAFP Digital//Citas de prueba//ES',
+    'CALSCALE:GREGORIAN', 'X-WR-TIMEZONE:America/Lima',
+    'BEGIN:VTIMEZONE', 'TZID:America/Lima', 'BEGIN:STANDARD',
+    'DTSTART:19700101T000000', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0500', 'TZNAME:PET',
+    'END:STANDARD', 'END:VTIMEZONE',
+    'BEGIN:VEVENT', 'UID:demo-' + stamp(start) + '-' + visitIndex + '@comafp.invalid',
+    'DTSTAMP:' + stamp(Date.now()) + 'Z',
+    'DTSTART;TZID=America/Lima:' + stamp(start),
+    'DTEND;TZID=America/Lima:' + stamp(start + 3600000),
+    'SUMMARY:' + calendarText(summary),
+    'LOCATION:' + calendarText(clinic + ', ' + address),
+    'DESCRIPTION:' + calendarText(description),
+    ...['-P1D', '-PT2H'].flatMap(trigger => [
+      'BEGIN:VALARM', 'TRIGGER:' + trigger, 'ACTION:DISPLAY',
+      'DESCRIPTION:' + calendarText(summary), 'END:VALARM'
+    ]),
+    'END:VEVENT', 'END:VCALENDAR'
+  ]
+  const data = lines.map(foldCalendarLine).join('\r\n') + '\r\n'
+  download(new Blob([data], {type: 'text/calendar;charset=utf-8'}), 'Cita-COMAFP-' + stamp(start) + '.ics')
+  toast('Archivo descargado. Ábrelo y guarda la cita.')
+}
+
 function pdf(t){
 let clean=t.normalize('NFD').replace(/[^ -~]/g,' ')
 let stream='BT /F1 18 Tf 48 760 Td (COMAFP Digital - DEMO) Tj 0 -45 Td /F1 13 Tf ('+clean+') Tj 0 -30 Td (Documento ficticio sin validez. No usar para atencion medica.) Tj ET'
 let data='%PDF-1.4\n',xref='xref\n0 6\n0000000000 65535 f \n'
 ;['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'].forEach((v,i)=>{xref+=String(data.length).padStart(10,'0')+' 00000 n \n';data+=(i+1)+' 0 obj\n'+v+'\nendobj\n'})
 data+=xref+'trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n'+data.length+'\n%%EOF'
-let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));a.download='Demo-'+clean+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+download(new Blob([data], {type:'application/pdf'}), 'Demo-' + clean + '.pdf')
+toast('PDF descargado. Revisa tu carpeta de Descargas.')
 }
 render()
 
