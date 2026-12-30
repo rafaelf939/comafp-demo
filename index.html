@@ -129,6 +129,8 @@ header .wrap { padding: 9px 0; gap: 0 6px }
   text-wrap: balance;
 }
 .stage-context { color: #154d77; display: inline-block }
+.evaluation-number, .decision-number { color: var(--blue); font-weight: 700; margin-top: 14px }
+.hero .evaluation-number + h3 { margin-top: 5px }
 .steps {
   width: 100%;
   min-height: 54px;
@@ -404,6 +406,9 @@ main:has(.records) h1 { max-width: 760px; margin-inline: auto }
 .records details { padding-block: 0 }
 .records summary { color: var(--blue); font-weight: 700; font-size: 1.0625rem; padding-block: 18px }
 .records summary .step-status { color: var(--green); font-weight: 600; margin-left: 1.1em }
+.records summary .in-progress { color: var(--blue) }
+.tag.in-progress { background: var(--pale-blue); color: var(--blue) }
+.process .row { flex-wrap: wrap }
 .process { border-top: 1px solid var(--line); padding-block: var(--pad) }
 .process h2 { font-size: 1.125rem }
 .process p { margin: 14px 0 8px }
@@ -416,10 +421,23 @@ main:has(.records) h1 { max-width: 760px; margin-inline: auto }
   text-decoration: none;
   opacity: 1;
 }
+.reports-page { max-width: 760px; margin: auto }
+.back { gap: 6px; margin-bottom: 8px }
+.back svg { transform: rotate(180deg) }
+.report-context {
+  background: var(--pale-blue);
+  border-left: 4px solid var(--blue);
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-top: 16px;
+}
+.report-context p { color: var(--navy) }
+.reports-page > .primary { margin-top: 16px }
 .past-visits { display: grid; gap: var(--gap); margin-top: 16px }
 .past-visit { padding: 16px; min-width: 0 }
+.past-visit h2 { font-size: 1.1875rem }
 .past-visit .details { grid-template-columns: minmax(0,1fr); margin: 12px 0 }
-.dialog-body .past-visit .schedule {
+.past-visit .schedule {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
@@ -572,7 +590,7 @@ details p { margin: 0 0 12px }
         <div class="actions">
           <label class="demo">
         Demo
-        <select id="scene" aria-label="Demo. Elige un escenario" onchange="render()">
+        <select id="scene" aria-label="Demo. Elige un escenario" onchange="changeScene()">
           <option>Citas confirmadas</option>
           <option>Solicitud recibida</option>
           <option>Revisión preliminar</option>
@@ -582,6 +600,7 @@ details p { margin: 0 0 12px }
           <option>Dictamen COMAFP</option>
           <option>Dictamen COMEC</option>
           <option>Con historial</option>
+          <option>Segunda evaluación en curso</option>
         </select>
       </label>
           <button onclick="show('exit')" id="exit" aria-haspopup="dialog">Salir</button>
@@ -638,7 +657,7 @@ const visits = [
   {day: 'Martes, 12', date: '12/01/2027', time: '10:30', specialty: 'Cardiología', doctor: 'Dra. Valeria Torres'},
   {day: 'Viernes, 15', date: '15/01/2027', time: '9:00', specialty: 'Oftalmología', doctor: 'Dr. Andrés Molina'}
 ]
-let stage, ready, org, historyCount, pending, hasVisit
+let evaluationNumber, stage, ready, org, historyCount, pending, hasVisit
 
 $('exit').insertAdjacentHTML('afterbegin', icon('exit'))
 const nav = document.querySelectorAll('nav [data-view]')
@@ -686,6 +705,7 @@ function progress() {
     <h2 id="status-heading">Estado de mi solicitud
       <span class="case-number">Expediente <strong>N.º ${expediente}</strong></span>
     </h2>
+    <p class="evaluation-number">Evaluación ${evaluationNumber}</p>
     <h3><span class="stage-context">Paso ${ready ? total : stage + 1} de ${total}:</span> ${ready ? 'Trámite finalizado' : stages[stage].name}</h3>
     ${stageList()}
     ${btn('steps', icon('doc') + 'Ver detalle', 'steps')}
@@ -720,12 +740,13 @@ function appointment(visitIndex, list = false) {
 function render() {
   hideToast()
   const scene = $('scene').selectedIndex
-  stage = [2, 0, 1, 2, 2, 3, 4, 4, 2][scene]
+  stage = [2, 0, 1, 2, 2, 3, 4, 4, 2, 2][scene]
+  evaluationNumber = scene === 9 ? 2 : 1
   ready = scene === 6 || scene === 7
   org = scene === 7 ? 'COMEC' : 'COMAFP'
   historyCount = scene === 8 ? 2 : scene === 1 || scene === 2 ? 0 : 1
   pending = scene === 4
-  hasVisit = [0, 4, 8].includes(scene)
+  hasVisit = [0, 4, 8, 9].includes(scene)
 
   const status = pending
     ? `<span class="tag wait">${icon('clock')}Por confirmar</span>`
@@ -748,20 +769,23 @@ function render() {
     <div class="row">${title('doc', 'Mi dictamen')}
       ${ready ? `<span class="tag ok">${icon('check')}Disponible</span>` : '<span class="tag">En proceso</span>'}
     </div>
+    <p class="decision-number">Evaluación ${evaluationNumber}</p>
     ${ready
       ? `<p><strong>Dictamen ${org} N.º 0312-2027</strong></p>${file('Dictamen ' + currentDecision(), 'Descargar dictamen')}`
       : '<p id="decision-note">Cuando se emita tu dictamen, podrás descargarlo y consultar tus evaluaciones e informes.</p>'}
-    ${ready ? evaluationButton(expediente, 1) : '<button class="secondary evaluations" disabled aria-describedby="decision-note">Ver evaluaciones e informes</button>'}
+    ${ready ? evaluationButton(expediente, evaluationNumber) : '<button class="secondary evaluations" disabled aria-describedby="decision-note">Ver evaluaciones e informes</button>'}
   </section>`
-  if (view === 'citas') {
+  const detail = history.state?.detail
+  const selected = detail && findEvaluation(detail.id, detail.number)
+  if (selected) {
+    $('app').innerHTML = evaluations(detail.id, selected)
+  } else if (view === 'citas') {
     $('app').innerHTML = `<h1 class="greeting">Mis próximas citas</h1>${count
       ? `<div class="grid visits">${visits.slice(0, count).map((_, i) => card(i, true)).join('')}</div>`
       : '<p class="box">No tienes citas programadas para este trámite.</p>'}`
   } else if (view === 'historial') {
     $('app').innerHTML = `<h1 class="greeting">Historial de trámites</h1>
-      <div class="records">${historyCount
-        ? priorCases.slice(0, historyCount).map(historyEntry).join('')
-        : '<p class="box">No tienes expedientes anteriores.</p>'}</div>`
+      <div class="records">${caseList().map(historyEntry).join('')}</div>`
   } else {
     $('app').innerHTML = `<h1 class="greeting">¡Hola, Rafael!</h1>
       ${progress()}
@@ -776,24 +800,58 @@ function render() {
 const modal = $('modal')
 history.replaceState({view}, '')
 history.scrollRestoration = 'manual'
-function navigate(next, push = true) {
-  if (push && view !== next) history.pushState({view: next}, '')
-  if (view !== next) {
+function changeScene() {
+  history.replaceState({view}, '')
+  render()
+}
+
+function focusPage() {
+  $('app').querySelector('h1').focus({preventScroll: true})
+}
+
+function navigate(next) {
+  if (view !== next || history.state?.detail) {
+    history.pushState({view: next}, '')
     view = next
     render()
   }
   $('page').scrollTop = 0
-  $('app').querySelector('h1').focus({preventScroll: true})
+  focusPage()
+}
+
+function openEvaluation(id, number, trigger) {
+  if (!findEvaluation(id, number)) return
+  const expanded = Array.from(document.querySelectorAll('.records details[open]'), el => el.id)
+  history.replaceState({view, expanded, from: trigger.id, scroll: $('page').scrollTop}, '')
+  history.pushState({view, detail: {id, number}}, '')
+  render()
+  focusPage()
 }
 
 window.addEventListener('popstate', ({state}) => {
-  if (modal.open) modal.close()
-  const next = state?.view || 'inicio'
-  if (next !== view) navigate(next, false)
-  if (state?.panel) show(state.panel, false)
+  if (modal.open) {
+    modal.close()
+    return
+  }
+  if (state?.panel) {
+    show(state.panel, false)
+    return
+  }
+  if (view === state?.view && Boolean(state.detail) === Boolean(document.querySelector('.reports-page'))) return
+  view = state?.view || 'inicio'
+  render()
+  for (const id of state?.expanded || []) {
+    const item = $(id)
+    if (item) item.open = true
+  }
+  const origin = state?.from && $(state.from)
+  if (origin) {
+    $('page').scrollTop = state.scroll
+    origin.focus({preventScroll:true})
+  } else focusPage()
 })
 
-// Cada proceso agrupa únicamente sus propios dictámenes y atenciones realizadas.
+// Cada evaluación agrupa sus propios dictámenes y atenciones realizadas.
 const priorCases = [
   {id: '0156-2024', processes: [
     {number: 1, decisions: ['COMAFP 0156-2024'], appointments: [
@@ -817,39 +875,58 @@ function currentDecision() {
   return org + ' 0312-2027'
 }
 
+function caseList() {
+  const current = {
+    number: evaluationNumber,
+    decisions: ready ? [currentDecision()] : [],
+    appointments: ready ? completedVisits : []
+  }
+  const entries = [current]
+  if (evaluationNumber === 2) {
+    entries.push({number: 1, decisions: ['COMAFP 0312-2026'], appointments: completedVisits})
+  }
+  return [{id: expediente, processes: entries}, ...priorCases.slice(0, historyCount)]
+}
+
 function evaluationButton(id, number) {
-  return btn('eval:' + id + ':' + number, 'Ver evaluaciones e informes', 'secondary evaluations')
+  return `<button class="secondary evaluations" id="reports-${id}-${number}"
+    onclick="openEvaluation('${id}', ${number}, this)">
+    <span>Ver evaluaciones e informes<span class="sr"> de la evaluación ${number}, expediente ${id}</span></span>${icon('next')}
+  </button>`
 }
 
 function historyEntry(record) {
-  return `<details class="box">
-    <summary>Expediente N.º ${record.id}<span class="step-status">Finalizado</span></summary>
-    ${record.processes.map(process => `<section class="process">
-      <h2>Proceso ${process.number}</h2>
-      ${process.decisions.map(decision => {
+  const active = record.processes.some(item => !item.decisions.length)
+  return `<details class="box" id="case-${record.id}">
+    <summary>Expediente N.º ${record.id}
+      <span class="step-status ${active ? 'in-progress' : ''}">${active ? 'En curso' : 'Finalizado'}</span>
+    </summary>
+    ${record.processes.map(item => `<section class="process">
+      <div class="row"><h2>Evaluación ${item.number}</h2>
+        ${item.decisions.length ? `<span class="tag ok">${icon('check')}Finalizada</span>` : '<span class="tag in-progress">En curso</span>'}
+      </div>
+      ${item.decisions.length ? item.decisions.map(decision => {
         const [issuer, number] = decision.split(' ')
         return `<p>Dictamen ${issuer} N.º <strong>${number}</strong></p>
-          ${file('Dictamen ' + decision, 'Descargar dictamen' + (process.decisions.length > 1 ? ' ' + issuer : ''))}`
-      }).join('')}
-      ${process.decisions.length ? evaluationButton(record.id, process.number) : ''}
+          ${file('Dictamen ' + decision, 'Descargar dictamen' + (item.decisions.length > 1 ? ' ' + issuer : ''))}`
+      }).join('') + evaluationButton(record.id, item.number)
+        : `<p>Paso ${stage+1} de ${stages.length}: ${stages[stage].name}</p>`}
     </section>`).join('')}
   </details>`
 }
 
-function findProcess(id, number) {
-  if (view === 'inicio' && ready && id === expediente && number === 1) {
-    return {number, decisions: [currentDecision()], appointments: completedVisits}
-  }
-  if (view !== 'historial') return
-  const record = priorCases.slice(0, historyCount).find(item => item.id === id)
+function findEvaluation(id, number) {
+  if (view === 'inicio' && (id !== expediente || number !== evaluationNumber)) return
+  if (view !== 'historial' && view !== 'inicio') return
+  const record = caseList().find(item => item.id === id)
   return record?.processes.find(item => item.number === number && item.decisions.length)
 }
 
 function evaluations(id, process) {
   const cards = process.appointments.map(({date, time, specialty, doctor, report}) => {
-    const name = 'Informe ' + specialty + ' ' + id + ' P' + process.number + ' ' + date.replaceAll('/', '-')
+    const name = 'Informe ' + specialty + ' ' + id + ' E' + process.number + ' ' + date.replaceAll('/', '-')
     return `<section class="box past-visit">
-      <div class="row"><h3>${specialty}</h3><span class="tag ok">${icon('check')}Realizada</span></div>
+      <div class="row"><h2>${specialty}</h2><span class="tag ok">${icon('check')}Realizada</span></div>
       <div class="schedule">
         <strong>${icon('cal')}${date}</strong>
         <span>${icon('clock')}${time} a. m.</span>
@@ -860,15 +937,20 @@ function evaluations(id, process) {
         : '<p>Esta evaluación no requiere informe médico.</p>'}
     </section>`
   }).join('')
-  return `<p><strong>Expediente N.º ${id}</strong> · Proceso ${process.number}</p>
-    <div class="past-visits">${cards || '<p>No hay citas realizadas para este proceso.</p>'}</div>
-    ${id === expediente && org === 'COMEC' ? file('Dictamen COMAFP 0280-2027', 'Dictamen COMAFP anterior') : ''}`
+  return `<div class="reports-page">
+    <button class="back" onclick="history.back()">${icon('next')}Atrás</button>
+    <h1>Evaluaciones e informes</h1>
+    <div class="report-context">
+      <strong>Expediente N.º ${id}</strong>
+      <p>Evaluación ${process.number}</p>
+      ${process.decisions.map(d => `<p>Dictamen ${d.replace(' ', ' N.º ')}</p>`).join('')}
+    </div>
+    <div class="past-visits">${cards || '<p>No hay citas realizadas para esta evaluación.</p>'}</div>
+    ${id === expediente && org === 'COMEC' ? file('Dictamen COMAFP 0280-2027', 'Dictamen COMAFP anterior') : ''}
+  </div>`
 }
 
 function show(key, push = true) {
-  const [panel, id, number] = key.split(':')
-  const process = panel === 'eval' ? findProcess(id, Number(number)) : null
-  if (panel === 'eval' && !process) return
   const panels = {
     help: ['Contactar a COMAFP', () => `<p>Estos datos de contacto son reales. Úsalos solo si necesitas comunicarte con el comité médico.</p>
       <p><strong>Horario de atención:</strong> lunes a viernes, de 8:30 a. m. a 5:30 p. m.</p>
@@ -881,11 +963,10 @@ function show(key, push = true) {
         <div><dt>${icon('mail')}Correo electrónico</dt><dd>${email}</dd></div>
       </dl>`],
     steps: ['Etapas de mi trámite', () => stageList(true)],
-    eval: ['Evaluaciones e informes', () => evaluations(id, process)],
     exit: ['Salir de la maqueta', () => `<p>Esta demostración usa datos ficticios. Puedes volver al primer ejemplo.</p>
       <button class="primary" onclick="resetDemo()">Reiniciar demostración</button>`]
   }
-  const [heading, body] = panels[panel]
+  const [heading, body] = panels[key]
   hideToast()
   modal.innerHTML = `<div class="dialog-head">
     <h2 id="heading">${heading}</h2>
@@ -893,7 +974,7 @@ function show(key, push = true) {
   </div>
   <div class="dialog-body" tabindex="0" role="region" aria-labelledby="heading">${body()}</div>`
   modal.append(statusToast)
-  if (push) history.pushState({view, panel: key}, '')
+  if (push) history.pushState({...history.state, panel: key}, '')
   modal.showModal()
 }
 
