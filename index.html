@@ -819,21 +819,26 @@ async function shareVisit(visitIndex, trigger = document.activeElement) {
   await copyText(text, 'Cita copiada. Pégala en WhatsApp u otra aplicación.', trigger)
 }
 
-function openFile(blob, filename) {
+function openLink(url, filename) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
+  link.href = url
   if (filename) {
     link.download = filename
   } else {
     link.target = '_blank'
-    link.rel = 'noopener'
+    link.rel = 'noopener noreferrer'
   }
   link.hidden = true
   const container = modal.open ? modal : document.body
   container.append(link)
   link.click()
   link.remove()
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+
+function openFile(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  openLink(url, filename)
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
 function calendarText(value) {
@@ -866,6 +871,23 @@ function addToCalendar(visitIndex, trigger) {
   // Operar sobre la hora de pared de Lima sin aplicar el huso del dispositivo.
   const start = Date.UTC(year, month - 1, day, hour, minute)
   const stamp = ms => new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '')
+  if (navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)) {
+    // Las citas de la maqueta están en Lima (UTC−05:00). Google recibe las horas en UTC.
+    const utcStart = start + 5 * 3600000
+    const url = new URL('https://calendar.google.com/calendar/r/eventedit')
+    // El enlace puede quedar en el historial. Omitir expediente y datos médicos.
+    url.search = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: 'Cita de prueba',
+      dates: stamp(utcStart) + 'Z/' + stamp(utcStart + 3600000) + 'Z',
+      stz: 'America/Lima',
+      etz: 'America/Lima',
+      location: address
+    })
+    openLink(url.href)
+    toast('En Google Calendar, revisa la cita y toca «Guardar».')
+    return
+  }
   const summary = 'Cita de ' + specialty + ' · COMAFP (demo)'
   const description = ['Especialidad: ' + specialty, 'Médico: ' + doctor, 'Expediente N.º ' + expediente].join('\n')
   const lines = [
