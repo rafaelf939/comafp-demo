@@ -2,6 +2,7 @@
 <html lang="es-PE">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>COMAFP Digital | Demostración con datos ficticios</title>
@@ -99,6 +100,70 @@ header .wrap { padding: 9px 0; gap: 0 6px }
 .actions button:focus-visible { outline: 4px solid #072344 }
 .actions svg { display: none }
 .greeting { margin-bottom: 14px }
+
+/* Acceso de demostración. Una sola columna desplazable, incluso con teclado. */
+.signed-out .actions, .signed-out footer { display: none }
+.signed-out header {
+  background: linear-gradient(115deg, #214a7b, #346ba9 57%, #4594fe);
+  padding: 12px 0 88px;
+}
+.signed-out header .wrap { justify-content: center }
+#access {
+  position: relative;
+  max-width: 28rem;
+  margin-top: -80px;
+  padding: 0 0 max(18px, env(safe-area-inset-bottom));
+}
+#login {
+  padding: clamp(18px, 5vw, 32px);
+  box-shadow: 0 8px 28px #143d6f12;
+}
+#login h1 { display: flex; align-items: center; gap: 12px; font-size: 1.5625rem }
+#login h1 svg {
+  background: var(--pale-blue);
+  color: var(--blue);
+  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+}
+#login label { display: block; margin: 20px 0 6px; font-weight: 650 }
+#login input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 12px;
+  border: 1px solid #6685a6;
+  background: #fff;
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+#login #demo-user { background: #f3f8ff }
+.key-field { position: relative }
+#login #demo-key { padding-right: 56px }
+#reveal {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--navy);
+}
+#reveal:focus-visible { outline-offset: -4px }
+#reveal:hover { background: var(--pale-blue) }
+#key-hint { margin-top: 10px; line-height: 1.4 }
+#key-hint strong { color: var(--navy) }
+#login .field-error { margin: 0; color: #9e201c; font-weight: 600 }
+#login .field-error:not(:empty) { margin-top: 6px }
+#login input[aria-invalid] { border: 2px solid #9e201c }
+#login .primary { margin-top: 22px; font-size: 1.125rem; gap: 12px }
+#login-contact { margin: 14px auto 0; justify-content: center; max-width: 100% }
+@media (min-width: 48em) {
+  .signed-out header { padding: 24px 0 150px }
+  #access { margin-top: -130px }
+}
 
 /* Estado de mi solicitud */
 .hero {
@@ -579,7 +644,7 @@ details p { margin: 0 0 12px }
 .demo-banner { background: #eaf4ff; color: var(--ink); padding: 4px 12px; text-align: center; font-weight: 600; font-size: 1rem }
 </style>
 </head>
-<body>
+<body class="signed-out">
   <div id="page">
     <div class="demo-banner">Maqueta con datos ficticios</div>
     <header>
@@ -607,7 +672,25 @@ details p { margin: 0 0 12px }
         </div>
       </div>
     </header>
-    <main class="wrap" id="app"></main>
+    <main id="access" class="wrap" aria-labelledby="login-title">
+      <form id="login" class="box" autocomplete="off" novalidate>
+        <h1 id="login-title" tabindex="-1">Inicia sesión</h1>
+        <p>Consulta tu solicitud, tus citas y tus dictámenes.</p>
+        <label for="demo-user">Usuario</label>
+        <input id="demo-user" type="text" value="rbazalar" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="user-error">
+        <p class="field-error" id="user-error" role="alert"></p>
+        <label for="demo-key">Contraseña</label>
+        <div class="key-field">
+          <input id="demo-key" type="password" autocomplete="new-password" enterkeyhint="go" autocapitalize="none" spellcheck="false" required aria-describedby="key-hint key-error">
+          <button id="reveal" type="button" aria-controls="demo-key" aria-label="Mostrar contraseña"></button>
+        </div>
+        <p class="field-error" id="key-error" role="alert"></p>
+        <p id="key-hint">Usa una clave de prueba, como <strong>1234</strong>.<br>No uses tu contraseña real.</p>
+        <button class="primary" type="submit" id="enter">Ingresar</button>
+      </form>
+      <button id="login-contact" onclick="show('help')" aria-haspopup="dialog">Contactar a COMAFP</button>
+    </main>
+    <main class="wrap" id="app" hidden></main>
   </div>
   <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <footer>
@@ -621,6 +704,9 @@ details p { margin: 0 0 12px }
   <dialog id="modal" aria-labelledby="heading"></dialog>
   <script>const $=id=>document.getElementById(id)
 const paths={
+eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+eyeOff:'M3 3l18 18M9 5Q16 3 22 12l-3 4M5 8l-3 4q6 9 14 6M10 10a3 3 0 0 0 4 4',
+arrow:'M3 12h18m-7-7 7 7-7 7',
 inicio:'M3 10 12 3l9 7v10H15v-7H9v7H3z',
 exit:'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
 cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 14h1m5 0h1m-7 3h1',
@@ -669,6 +755,74 @@ for (const button of nav) {
 }
 $('contact').insertAdjacentHTML('afterbegin', icon('phone'))
 let view = 'inicio'
+let signedIn = false
+const login = $('login')
+const demoUser = $('demo-user')
+const demoKey = $('demo-key')
+const portalTitle = document.title
+$('login-title').insertAdjacentHTML('afterbegin', icon('person'))
+$('enter').insertAdjacentHTML('beforeend', icon('arrow'))
+$('login-contact').insertAdjacentHTML('afterbegin', icon('phone'))
+
+function revealKey(visible) {
+  demoKey.type = visible ? 'text' : 'password'
+  $('reveal').innerHTML = icon(visible ? 'eyeOff' : 'eye')
+  $('reveal').setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña')
+}
+$('reveal').onclick = () => revealKey(demoKey.type === 'password')
+
+function fieldError(field, message) {
+  $(field === demoUser ? 'user-error' : 'key-error').textContent = message
+  if (message) field.setAttribute('aria-invalid', 'true')
+  else field.removeAttribute('aria-invalid')
+}
+for (const field of [demoUser, demoKey]) {
+  field.addEventListener('input', () => fieldError(field, ''))
+}
+
+// Simulación local. Los campos no tienen nombre de envío ni se guardan.
+login.addEventListener('submit', event => {
+  event.preventDefault()
+  const validUser = demoUser.value.trim() === demoUser.defaultValue
+  const missingKey = demoKey.validity.valueMissing
+  fieldError(demoUser, validUser ? '' : 'Para esta prueba, escribe rbazalar.')
+  fieldError(demoKey, missingKey ? 'Escribe una contraseña de prueba.' : '')
+  if (!validUser || missingKey) {
+    const invalid = validUser ? demoKey : demoUser
+    invalid.focus()
+    invalid.scrollIntoView({block: 'center'})
+    return
+  }
+  setSession(true)
+})
+
+function setSession(active, focus = true) {
+  signedIn = active
+  login.reset()
+  revealKey(false)
+  fieldError(demoUser, '')
+  fieldError(demoKey, '')
+  document.body.classList.toggle('signed-out', !active)
+  $('access').hidden = active
+  $('app').hidden = !active
+  document.title = active ? portalTitle : 'COMAFP Digital | Acceso de prueba'
+  view = 'inicio'
+  history.replaceState({view}, '')
+  $('scene').querySelector('option[selected]').selected = true
+  $('page').scrollTop = 0
+  hideToast()
+  if (active) {
+    render()
+    focusPage()
+  } else {
+    $('app').replaceChildren()
+    if (focus) $('login-title').focus({preventScroll: true})
+  }
+}
+window.addEventListener('pagehide', () => {
+  demoKey.value = ''
+  revealKey(false)
+})
 
 const btn = (key, label, style = 'secondary') =>
   `<button class="${style}" aria-haspopup="dialog" onclick="show('${key}')">${label}${icon('next')}</button>`
@@ -798,7 +952,6 @@ function render() {
 }
 
 const modal = $('modal')
-history.replaceState({view}, '')
 history.scrollRestoration = 'manual'
 function changeScene() {
   history.replaceState({view}, '')
@@ -831,6 +984,10 @@ function openEvaluation(id, number, trigger) {
 window.addEventListener('popstate', ({state}) => {
   if (modal.open) {
     modal.close()
+    return
+  }
+  if (!signedIn) {
+    history.replaceState({view: 'inicio'}, '')
     return
   }
   if (state?.panel) {
@@ -963,8 +1120,8 @@ function show(key, push = true) {
         <div><dt>${icon('mail')}Correo electrónico</dt><dd>${email}</dd></div>
       </dl>`],
     steps: ['Etapas de mi trámite', () => stageList(true)],
-    exit: ['Salir de la maqueta', () => `<p>Esta demostración usa datos ficticios. Puedes volver al caso inicial.</p>
-      <button class="primary" onclick="resetDemo()">Reiniciar demostración</button>`]
+    exit: ['¿Quieres salir?', () => `<p>Volverás a la pantalla de inicio de sesión.</p>
+      <button class="primary" onclick="signOut()">Cerrar sesión</button>`]
   }
   const [heading, body] = panels[key]
   hideToast()
@@ -978,12 +1135,9 @@ function show(key, push = true) {
   modal.showModal()
 }
 
-function resetDemo() {
+function signOut() {
   modal.close()
-  view = 'inicio'
-  history.replaceState({view}, '')
-  $('scene').querySelector('option[selected]').selected = true
-  render()
+  setSession(false)
 }
 
 // El diálogo nativo deja inactivo el resto del documento, incluida la región de avisos.
@@ -1084,7 +1238,7 @@ data+=xref+'trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n'+data.length+'\n%%EO
 openFile(new Blob([data], {type:'application/pdf'}), 'Demo-' + clean + '.pdf')
 toast('PDF descargado. Revisa tu carpeta de Descargas.')
 }
-render()
+setSession(false, false)
 </script>
 </body>
 </html>
