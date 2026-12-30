@@ -311,7 +311,8 @@ dd span { display: block; color: var(--sub); font-weight: 400 }
 }
 .utility-actions .secondary { position: relative; flex: 1 1 14rem }
 .utility-actions .calendar-fallback[hidden] { display: none }
-.dialog-body .buttons button { margin-top: 0 }
+.utility-actions a.secondary { text-decoration: none }
+.dialog-body .buttons :is(button, a) { margin-top: 0 }
 .dialog-body .buttons { margin-top: 16px }
 .details.contact-info { grid-template-columns: minmax(0, 1fr); margin-bottom: 0 }
 .desktop-only { display: none }
@@ -609,6 +610,15 @@ function progress() {
   </section>`
 }
 
+function calendarControl(visitIndex, context) {
+  const label = icon('calendarPlus') + `<span>Agregar a mi calendario${context}</span>`
+  if (navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)) {
+    const intent = androidCalendarLink(visits[visitIndex])
+    return `<a class="secondary" href="${intent}" onclick="offerCalendarFile(this)">${label}</a>`
+  }
+  return `<button type="button" class="secondary" onclick="addToCalendar(${visitIndex}, this)">${label}</button>`
+}
+
 function appointment(visitIndex, list = false) {
   const {day, date, time, specialty, doctor} = visits[visitIndex]
   const order = 'Orden de atención - ' + specialty + ' ' + date + ' - ' + time
@@ -628,9 +638,7 @@ function appointment(visitIndex, list = false) {
       ${pending ? btn('help', 'Consultar con COMAFP') : `
         ${file(order, 'Descargar orden de atención')}
         <div class="utility-actions mobile-only" role="group" aria-label="Opciones de la cita de ${specialty}">
-          <button type="button" class="secondary" onclick="addToCalendar(${visitIndex}, this)">
-            ${icon('calendarPlus')}<span>Agregar a mi calendario${context}</span>
-          </button>
+          ${calendarControl(visitIndex, context)}
           <button type="button" class="secondary calendar-fallback" hidden onclick="addToCalendar(${visitIndex}, this, true)">
             ${icon('download')}<span>Descargar archivo de calendario${context}</span>
           </button>
@@ -824,7 +832,7 @@ function openLink(url, filename) {
   link.href = url
   if (filename) {
     link.download = filename
-  } else if (!url.startsWith('intent:')) {
+  } else {
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
   }
@@ -862,14 +870,20 @@ function foldCalendarLine(line) {
   return result
 }
 
-function openAndroidCalendar(start, trigger) {
-  // La hora local de las citas de Lima es UTC−05:00. Android recibe milisegundos UTC.
-  const begin = start + 5 * 3600000
-  // Usar el proveedor estándar de Android sin seleccionar una aplicación concreta.
-  // Omitir datos personales y médicos del enlace.
-  const intent = [
-    'intent://com.android.calendar/events#Intent',
-    'scheme=content',
+function visitLocalTime({date, time}) {
+  const [day, month, year] = date.split('/').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  // Mantener la hora de Lima independientemente de la zona del dispositivo.
+  return Date.UTC(year, month - 1, day, hour, minute)
+}
+
+function androidCalendarLink(visit) {
+  // Lima está en UTC−05:00. Android recibe milisegundos UTC.
+  const begin = visitLocalTime(visit) + 5 * 3600000
+  // Solicitar un editor por tipo de evento, sin URL de contenido ni aplicación fija.
+  // El enlace no incluye datos personales ni médicos.
+  return [
+    'intent:#Intent',
     'action=android.intent.action.INSERT',
     'type=vnd.android.cursor.dir/event',
     'S.title=' + encodeURIComponent('Cita de prueba'),
@@ -879,7 +893,9 @@ function openAndroidCalendar(start, trigger) {
     'S.eventTimezone=America%2FLima',
     'end'
   ].join(';')
+}
 
+function offerCalendarFile(trigger) {
   // El navegador no confirma si abrió el editor. Ofrecer el archivo solo si
   // la página sigue visible, sin interrumpir el regreso desde el calendario.
   const fallback = trigger.closest('.utility-actions').querySelector('.calendar-fallback')
@@ -897,23 +913,14 @@ function openAndroidCalendar(start, trigger) {
   }, 1500)
   document.addEventListener('visibilitychange', cancel)
   panel?.addEventListener('close', cancel)
-  openLink(intent)
 }
 
 function addToCalendar(visitIndex, trigger, download = false) {
   const visit = visits[visitIndex]
   if (!visit || pending || !hasVisit) return
-  const {date, time, specialty, doctor} = visit
-  const [day, month, year] = date.split('/').map(Number)
-  const [hour, minute] = time.split(':').map(Number)
-  // Operar sobre la hora de pared de Lima sin aplicar el huso del dispositivo.
-  const start = Date.UTC(year, month - 1, day, hour, minute)
+  const {specialty, doctor} = visit
+  const start = visitLocalTime(visit)
   const stamp = ms => new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '')
-  const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)
-  if (android && !download) {
-    openAndroidCalendar(start, trigger)
-    return
-  }
   const summary = 'Cita de ' + specialty + ' · COMAFP (demo)'
   const description = ['Especialidad: ' + specialty, 'Médico: ' + doctor, 'Expediente N.º ' + expediente].join('\n')
   const lines = [
