@@ -298,21 +298,8 @@ dd span { display: block; color: var(--sub); font-weight: 400 }
 .secondary { justify-content: space-between; border-color: #6685a6 }
 .secondary:hover, .dialog-body a:hover { background: #f2f8ff }
 .box > button, .dialog-body button, .dialog-body a { margin-top: 14px }
-.utility-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.utility-actions .secondary {
-  justify-content: center;
-  gap: 10px;
-  color: var(--blue);
-  background: white;
-}
-.utility-actions .secondary { position: relative; flex: 1 1 14rem }
-.utility-actions .calendar-fallback[hidden] { display: none }
-.utility-actions a.secondary { text-decoration: none }
-.dialog-body .buttons :is(button, a) { margin-top: 0 }
+.share-visit { position: relative; justify-content: center; gap: 10px; background: white }
+.dialog-body .buttons button { margin-top: 0 }
 .dialog-body .buttons { margin-top: 16px }
 .details.contact-info { grid-template-columns: minmax(0, 1fr); margin-bottom: 0 }
 .desktop-only { display: none }
@@ -530,7 +517,6 @@ details p { margin: 0 0 12px }
 const paths={
 exit:'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
 cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 14h1m5 0h1m-7 3h1',
-calendarPlus:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M12 13v5m-2.5-2.5h5',
 review:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
 medical:'M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v4H9zM12 10v7m-3.5-3.5h7',
 reviewed:'M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v4H9zM8 14l3 3 5-6',
@@ -610,15 +596,6 @@ function progress() {
   </section>`
 }
 
-function calendarControl(visitIndex, context) {
-  const label = icon('calendarPlus') + `<span>Agregar a mi calendario${context}</span>`
-  if (navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)) {
-    const intent = androidCalendarLink(visits[visitIndex])
-    return `<a class="secondary" href="${intent}" onclick="offerCalendarFile(this)">${label}</a>`
-  }
-  return `<button type="button" class="secondary" onclick="addToCalendar(${visitIndex}, this)">${label}</button>`
-}
-
 function appointment(visitIndex, list = false) {
   const {day, date, time, specialty, doctor} = visits[visitIndex]
   const order = 'Orden de atención - ' + specialty + ' ' + date + ' - ' + time
@@ -637,16 +614,10 @@ function appointment(visitIndex, list = false) {
     <div class="buttons">
       ${pending ? btn('help', 'Consultar con COMAFP') : `
         ${file(order, 'Descargar orden de atención')}
-        <div class="utility-actions mobile-only" role="group" aria-label="Opciones de la cita de ${specialty}">
-          ${calendarControl(visitIndex, context)}
-          <button type="button" class="secondary calendar-fallback" hidden onclick="addToCalendar(${visitIndex}, this, true)">
-            ${icon('download')}<span>Descargar archivo de calendario${context}</span>
-          </button>
-          <button type="button" class="secondary" onclick="shareVisit(${visitIndex}, this)">
-            ${icon('share')}<span>Compartir cita${context}</span>
-          </button>
-        </div>
-        ${list ? '' : btn('all', 'Ver mis 2 citas')}`}
+        <button type="button" class="secondary share-visit mobile-only" onclick="shareVisit(${visitIndex}, this)">
+          ${icon('share')}<span>Compartir cita${context}</span>
+        </button>
+        ${list ? '' : btn('all', 'Ver más<span class="sr"> citas confirmadas</span>')}`}
     </div>`
 }
 
@@ -790,8 +761,7 @@ async function copyText(text, confirmation, trigger) {
     field.rows = text.includes('\n') ? 5 : 2
     field.value = text
     label.append(field)
-    const anchor = trigger.closest('.utility-actions') || trigger
-    anchor.after(label)
+    trigger.after(label)
     field.focus({preventScroll: true})
     field.select()
     let copied = false
@@ -827,136 +797,17 @@ async function shareVisit(visitIndex, trigger = document.activeElement) {
   await copyText(text, 'Cita copiada. Pégala en WhatsApp u otra aplicación.', trigger)
 }
 
-function openLink(url, filename) {
+function openFile(blob, filename) {
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  if (filename) {
-    link.download = filename
-  } else {
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-  }
+  link.download = filename
   link.hidden = true
   const container = modal.open ? modal : document.body
   container.append(link)
   link.click()
   link.remove()
-}
-
-function openFile(blob, filename) {
-  const url = URL.createObjectURL(blob)
-  openLink(url, filename)
   setTimeout(() => URL.revokeObjectURL(url), 60000)
-}
-
-function calendarText(value) {
-  return value.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, '\\$&')
-}
-
-// iCalendar limita cada línea a 75 bytes, incluido el espacio de continuación.
-function foldCalendarLine(line) {
-  const encoder = new TextEncoder()
-  let bytes = 0
-  let result = ''
-  for (const char of line) {
-    const size = encoder.encode(char).length
-    if (bytes + size > 75) {
-      result += '\r\n '
-      bytes = 1
-    }
-    result += char
-    bytes += size
-  }
-  return result
-}
-
-function visitLocalTime({date, time}) {
-  const [day, month, year] = date.split('/').map(Number)
-  const [hour, minute] = time.split(':').map(Number)
-  // Mantener la hora de Lima independientemente de la zona del dispositivo.
-  return Date.UTC(year, month - 1, day, hour, minute)
-}
-
-function androidCalendarLink(visit) {
-  // Lima está en UTC−05:00. Android recibe milisegundos UTC.
-  const begin = visitLocalTime(visit) + 5 * 3600000
-  // Solicitar un editor por tipo de evento, sin URL de contenido ni aplicación fija.
-  // El enlace no incluye datos personales ni médicos.
-  return [
-    'intent:#Intent',
-    'action=android.intent.action.INSERT',
-    'type=vnd.android.cursor.dir/event',
-    'S.title=' + encodeURIComponent('Cita de prueba'),
-    'S.eventLocation=' + encodeURIComponent(address),
-    'l.beginTime=' + begin,
-    'l.endTime=' + (begin + 3600000),
-    'S.eventTimezone=America%2FLima',
-    'end'
-  ].join(';')
-}
-
-function offerCalendarFile(trigger) {
-  // El navegador no confirma si abrió el editor. Ofrecer el archivo solo si
-  // la página sigue visible, sin interrumpir el regreso desde el calendario.
-  const fallback = trigger.closest('.utility-actions').querySelector('.calendar-fallback')
-  const panel = trigger.closest('dialog')
-  const cancel = () => {
-    clearTimeout(timer)
-    document.removeEventListener('visibilitychange', cancel)
-    panel?.removeEventListener('close', cancel)
-  }
-  const timer = setTimeout(() => {
-    cancel()
-    if (document.hidden || !trigger.isConnected || modal.open !== Boolean(panel)) return
-    fallback.hidden = false
-    toast('Si no se abre tu calendario, toca «Descargar archivo de calendario».')
-  }, 1500)
-  document.addEventListener('visibilitychange', cancel)
-  panel?.addEventListener('close', cancel)
-}
-
-function addToCalendar(visitIndex, trigger, download = false) {
-  const visit = visits[visitIndex]
-  if (!visit || pending || !hasVisit) return
-  const {specialty, doctor} = visit
-  const start = visitLocalTime(visit)
-  const stamp = ms => new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '')
-  const summary = 'Cita de ' + specialty + ' · COMAFP (demo)'
-  const description = ['Especialidad: ' + specialty, 'Médico: ' + doctor, 'Expediente N.º ' + expediente].join('\n')
-  const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//COMAFP Digital//Citas de prueba//ES',
-    'CALSCALE:GREGORIAN', 'X-WR-TIMEZONE:America/Lima',
-    'BEGIN:VTIMEZONE', 'TZID:America/Lima', 'BEGIN:STANDARD',
-    'DTSTART:19700101T000000', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0500', 'TZNAME:PET',
-    'END:STANDARD', 'END:VTIMEZONE',
-    'BEGIN:VEVENT', 'UID:demo-' + stamp(start) + '-' + visitIndex + '@comafp.invalid',
-    'DTSTAMP:' + stamp(Date.now()) + 'Z',
-    'DTSTART;TZID=America/Lima:' + stamp(start),
-    'DTEND;TZID=America/Lima:' + stamp(start + 3600000),
-    'SUMMARY:' + calendarText(summary),
-    'LOCATION:' + calendarText(clinic + ', ' + address),
-    'DESCRIPTION:' + calendarText(description),
-    ...['-P1D', '-PT2H'].flatMap(trigger => [
-      'BEGIN:VALARM', 'TRIGGER:' + trigger, 'ACTION:DISPLAY',
-      'DESCRIPTION:' + calendarText(summary), 'END:VALARM'
-    ]),
-    'END:VEVENT', 'END:VCALENDAR'
-  ]
-  const data = lines.map(foldCalendarLine).join('\r\n') + '\r\n'
-  const filename = 'Cita-COMAFP-' + stamp(start) + '.ics'
-  const calendar = new File([data], filename, {type: 'text/calendar;charset=utf-8'})
-  // iPadOS también puede identificarse como un Mac con pantalla táctil.
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  if (ios && !download) {
-    // Safari decide si muestra la cita. Dejar la descarga disponible al volver.
-    trigger.closest('.utility-actions').querySelector('.calendar-fallback').hidden = false
-    openFile(calendar)
-    toast('Toca «Agregar» para guardar la cita. Si no se abre, descarga el archivo de calendario.')
-    return
-  }
-  openFile(calendar, filename)
-  toast('Archivo descargado. Ábrelo y guarda la cita.')
 }
 
 function pdf(t){
